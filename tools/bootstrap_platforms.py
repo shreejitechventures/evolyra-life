@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 import re
 import json
+import os
+import plistlib
 
 root = Path(__file__).resolve().parents[1]
 app = root / "app"
@@ -53,11 +55,39 @@ with tempfile.TemporaryDirectory() as scratch:
         index = web / "index.html"
         text = index.read_text(encoding="utf-8")
         text = re.sub(r"<title>.*?</title>", "<title>Evolyra Life</title>", text)
-        index.write_text(text.replace("evolyra_life", "Evolyra Life"), encoding="utf-8")
+        text = text.replace("evolyra_life", "Evolyra Life")
+        # Runs in the OAuth popup before Flutter boot; the parent verifies its
+        # exact origin, redirect path and cryptographic request state.
+        callback = """<script>
+(function() {
+  const u = new URL(window.location.href);
+  if (u.searchParams.has('state') && (u.searchParams.has('code') || u.searchParams.has('error'))) {
+    history.replaceState(null, '', u.pathname);
+    if (window.opener) {
+      window.opener.postMessage('evolyra-oauth:' + u.href, u.origin);
+      window.close();
+    }
+  }
+})();
+</script>"""
+        if "evolyra-oauth:" not in text:
+            text = text.replace("</head>", callback + "\n</head>")
+        index.write_text(text, encoding="utf-8")
         manifest = web / "manifest.json"
         data = json.loads(manifest.read_text(encoding="utf-8"))
         data.update(name="Evolyra Life", short_name="Evolyra", description="Plan. Progress. Evolve.", theme_color="#123D32", background_color="#F7F7EF")
         manifest.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    # iOS Google Sign-In callback scheme is a public client identifier,
+    # not a secret. It must match the registered iOS client.
+    ios = app / "ios" / "Runner" / "Info.plist"
+    ios_client_id = os.environ.get("GOOGLE_IOS_CLIENT_ID", "")
+    if ios.exists() and re.fullmatch(r"[A-Za-z0-9_-]+\.apps\.googleusercontent\.com", ios_client_id):
+        data = plistlib.loads(ios.read_bytes())
+        scheme = ".".join(reversed(ios_client_id.split(".")))
+        urls = data.setdefault("CFBundleURLTypes", [])
+        if not any(scheme in entry.get("CFBundleURLSchemes", []) for entry in urls):
+            urls.append({"CFBundleURLSchemes": [scheme], "CFBundleTypeRole": "Editor"})
+        ios.write_bytes(plistlib.dumps(data))
     win = app / "windows" / "runner" / "main.cpp"
     if win.exists():
         win.write_text(win.read_text(encoding="utf-8").replace('L"evolyra_life"', 'L"Evolyra Life"'), encoding="utf-8")

@@ -38,7 +38,8 @@ class CloudBackupClient {
   static const googleScopes = ['openid','email','https://www.googleapis.com/auth/drive.appdata'];
   static const microsoftScopes = ['User.Read','Files.ReadWrite.AppFolder'];
   static final _fileId = RegExp(r'^[A-Za-z0-9_!.-]{1,240}$');
-  static final _filename = RegExp(r'^evolyra-[0-9]+-[a-f0-9]{32}\.evolyra$');
+  static final _filename = RegExp(r'^evolyra-(?:[0-9]+-[a-f0-9]{32}|sync-[a-f0-9]{32}-(?:root|[a-f0-9]{32}(?:_[a-f0-9]{32}){0,3}))\.evolyra$');
+  static bool isSyncFile(CloudBackupFile file) => file.name.startsWith('evolyra-sync-');
 
   static Future<CloudBackupClient> open({
     required http.Client client, required CloudProvider provider, required String accessToken,
@@ -59,6 +60,8 @@ class CloudBackupClient {
     }
     return CloudBackupClient._(client,CloudIdentity(provider,id,email),accessToken);
   }
+
+  void close() { disconnect(); _http.close(); }
 
   void disconnect() {
     _token = null;
@@ -193,6 +196,20 @@ class CloudBackupClient {
     _requireVault(vaultKey);
     _checkEnvelope(encryptedEnvelope);
     final name = 'evolyra-${DateTime.now().millisecondsSinceEpoch}-${_randomHex()}.evolyra';
+    return _uploadNamed(vaultKey,encryptedEnvelope,name);
+  }
+
+  Future<CloudBackupFile> uploadRevision(String vaultKey,String encryptedEnvelope,String revision,List<String> parents) async{
+    _requireVault(vaultKey);
+    _checkEnvelope(encryptedEnvelope);
+    final ids=parents.toSet().toList()..sort();
+    if(ids.length!=parents.length||ids.length>4||ids.contains(revision))throw const CloudBackupError('Invalid revision metadata.');
+    final name='evolyra-sync-$revision-${ids.isEmpty?'root':ids.join('_')}.evolyra';
+    if(!_filename.hasMatch(name)||!name.startsWith('evolyra-sync-'))throw const CloudBackupError('Invalid revision name.');
+    return _uploadNamed(vaultKey,encryptedEnvelope,name);
+  }
+
+  Future<CloudBackupFile> _uploadNamed(String vaultKey,String encryptedEnvelope,String name) async{
     Map<String,dynamic> data;
     if (_google) {
       final boundary = 'evolyra_${_randomHex()}';
@@ -243,6 +260,7 @@ class CloudBackupClient {
 
   Future<void> delete(String vaultKey,CloudBackupFile file) async {
     _requireFile(vaultKey,file);
+    if (isSyncFile(file)) throw const CloudBackupError('Sync history cannot be deleted individually.');
     final uri = _google
       ? Uri.https('www.googleapis.com','/drive/v3/files/${file.id}')
       : Uri.https('graph.microsoft.com','/v1.0/me/drive/items/${file.id}');

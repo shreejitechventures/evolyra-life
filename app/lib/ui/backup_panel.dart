@@ -25,7 +25,7 @@ class _BackupPanelState extends State<BackupPanel> {
   Future<String?> password(bool confirm) => showDialog<String>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => _PassphraseDialog(t: t, confirm: confirm),
+    builder: (_) => BackupPassphraseDialog(t: t, confirm: confirm),
   );
 
   Future<void> run(Future<void> Function() action) async {
@@ -112,15 +112,15 @@ class _BackupPanelState extends State<BackupPanel> {
   ));
 }
 
-class _PassphraseDialog extends StatefulWidget {
-  const _PassphraseDialog({required this.t, required this.confirm});
+class BackupPassphraseDialog extends StatefulWidget {
+  const BackupPassphraseDialog({required this.t, required this.confirm});
   final Words t;
   final bool confirm;
   @override
-  State<_PassphraseDialog> createState() => _PassphraseDialogState();
+  State<BackupPassphraseDialog> createState() => BackupPassphraseDialogState();
 }
 
-class _PassphraseDialogState extends State<_PassphraseDialog> {
+class BackupPassphraseDialogState extends State<BackupPassphraseDialog> {
   final first = TextEditingController();
   final second = TextEditingController();
   final keyForm = GlobalKey<FormState>();

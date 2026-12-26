@@ -6,6 +6,7 @@ import 'package:sembast_web/sembast_web.dart';
 import 'models.dart';
 import 'entry.dart';
 import 'snapshot.dart';
+import 'sync_merge.dart';
 
 Future<Database> openLocalDatabase({String? accountStorageKey}) async {
   if (accountStorageKey != null && !RegExp(r'^[a-f0-9]{64}$').hasMatch(accountStorageKey)) {
@@ -19,8 +20,10 @@ Future<Database> openLocalDatabase({String? accountStorageKey}) async {
 }
 
 class PlannerStore {
-  PlannerStore(this.db);
+  PlannerStore(this.db,{this.accountKey});
   final Database db;
+  final String? accountKey;
+  final _syncState=stringMapStoreFactory.store('sync_state');
   final _tasks = stringMapStoreFactory.store('tasks');
   final _entries = stringMapStoreFactory.store('entries');
   final _preferences = stringMapStoreFactory.store('preferences');
@@ -82,6 +85,35 @@ class PlannerStore {
     }
     return additions.length + newEntries.length;
   });
+
+  void _checkVault(String vault) {
+    if(accountKey==null||accountKey!=vault)throw StateError('Sync is only allowed in the selected account vault.');
+  }
+
+  Future<String?> syncCheckpoint(String vault) async {
+    _checkVault(vault);
+    final record=await _syncState.record('checkpoint').get(db);
+    if(record==null)return null;
+    if(record['vault']!=vault||record['revision'] is! String)throw StateError('Invalid sync checkpoint.');
+    return record['revision'] as String;
+  }
+
+  Future<void> applySync(String vault,PlannerSnapshot expected,PlannerSnapshot merged,String revision) async{
+    _checkVault(vault);
+    PlannerSnapshot.validateTasks(merged.tasks);
+    PlannerSnapshot.validateEntries(merged.entries);
+    await db.transaction((txn)async{
+      final tasks=await _tasks.find(txn),entries=await _entries.find(txn);
+      final current=PlannerSnapshot(tasks.map((r)=>PlannerTask.fromMap(r.value)).toList(),entries.map((r)=>PlannerEntry.fromMap(r.value)).toList());
+      if(canonicalSnapshot(current)!=canonicalSnapshot(expected))throw StateError('Local data changed during synchronization. Retry.');
+      final taskIds=merged.tasks.map((t)=>t.id).toSet(),entryIds=merged.entries.map((e)=>e.id).toSet();
+      for(final record in tasks){if(!taskIds.contains(record.key))await _tasks.record(record.key).delete(txn);}
+      for(final record in entries){if(!entryIds.contains(record.key))await _entries.record(record.key).delete(txn);}
+      for(final task in merged.tasks){await _tasks.record(task.id).put(txn,task.toMap());}
+      for(final entry in merged.entries){await _entries.record(entry.id).put(txn,entry.toMap());}
+      await _syncState.record('checkpoint').put(txn,{'vault':vault,'revision':revision});
+    });
+  }
 
   Future<void> close() => db.close();
 }

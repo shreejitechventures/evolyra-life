@@ -7,10 +7,16 @@ import 'strings.dart';
 import 'calendar.dart';
 import 'planner_tools.dart';
 import 'backup_panel.dart';
+import 'cloud_connect.dart';
+import 'cloud_panel.dart';
+import '../core/sync_engine.dart';
 
 class Home extends StatefulWidget {
-  const Home({super.key, required this.controller});
+  const Home({super.key, required this.controller, this.cloud, this.sync, this.onSwitchVault});
   final PlannerController controller;
+  final CloudConnection? cloud;
+  final SyncSession? sync;
+  final Future<void> Function(CloudConnection?)? onSwitchVault;
   @override
   State<Home> createState() => _HomeState();
 }
@@ -84,7 +90,7 @@ class _HomeState extends State<Home> {
           const Flexible(child: Text('Evolyra Life', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700))),
         ]),
         actions: [
-          if (wide) Padding(padding: const EdgeInsets.all(12), child: Center(child: Text(t('localMode'), style: Theme.of(context).textTheme.labelMedium))),
+          if (wide) Padding(padding: const EdgeInsets.all(12), child: Center(child: Text(widget.cloud == null ? t('localMode') : t('cloudAccount'), style: Theme.of(context).textTheme.labelMedium))),
           if (constraints.maxWidth < 520)
             PopupMenuButton<Workspace>(
               tooltip: '${t('workspace')}: ${t(c.preferences.workspace.name)}',
@@ -258,7 +264,7 @@ class _HomeState extends State<Home> {
     const SizedBox(height: 20),
     section(t('privacy')),
     Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [const Icon(Icons.lock_outline), const SizedBox(width: 10), Expanded(child: Text(t('localMode'), style: Theme.of(context).textTheme.titleMedium))]),
+      Row(children: [const Icon(Icons.lock_outline), const SizedBox(width: 10), Expanded(child: Text(widget.cloud == null ? t('localMode') : t('cloudAccount'), style: Theme.of(context).textTheme.titleMedium))]),
       const SizedBox(height: 12),
       Text(t('privacyInfo')),
       const SizedBox(height: 8),
@@ -266,6 +272,8 @@ class _HomeState extends State<Home> {
     ]))),
     const SizedBox(height: 12),
     BackupPanel(controller: c, t: t),
+    const SizedBox(height: 12),
+    PersonalCloudPanel(controller: c, t: t, connection: widget.cloud, sync: widget.sync, onSwitch: widget.onSwitchVault),
   ]);
 }
 

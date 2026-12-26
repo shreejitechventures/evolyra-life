@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/controller.dart';
 import 'core/database.dart';
 import 'ui/home.dart';
+import 'ui/cloud_connect.dart';
+import 'core/account_vault.dart';
+import 'core/sync_engine.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,9 +21,38 @@ class Bootstrap extends StatefulWidget {
 
 class _BootstrapState extends State<Bootstrap> {
   late Future<PlannerController> future = open();
+  PlannerController? active;
+  CloudConnection? cloud;
+  SyncSession? sync;
+  bool switching=false;
 
-  Future<PlannerController> open() async {
-    final controller = PlannerController(PlannerStore(await openLocalDatabase()));
+  Future<void> switchVault(CloudConnection? next) async {
+    if(switching)throw StateError('Vault switch already in progress.');
+    switching=true;
+    PlannerController? created;
+    try{
+      created=await open(next);
+      if(!mounted){await created.store.close();created.dispose();await next?.disconnect();return;}
+      final previous=active;
+      final oldCloud=cloud,oldSync=sync;
+      await oldSync?.close();
+      await oldCloud?.disconnect();
+      if(!mounted){await created.store.close();created.dispose();await next?.disconnect();return;}
+      final newController=created;
+      final newSync=next==null?null:SyncSession(SyncEngine(newController,next.transport));
+      setState((){active=newController;cloud=next;sync=newSync;});
+      created=null;
+      if(previous!=null)WidgetsBinding.instance.addPostFrameCallback((_)async{await previous.store.close();previous.dispose();});
+    }catch(_){
+      if(created!=null){await created.store.close();created.dispose();}
+      await next?.disconnect();
+      rethrow;
+    }finally{switching=false;}
+  }
+
+  Future<PlannerController> open([CloudConnection? next]) async {
+    final key=next==null?null:await accountStorageKey(next.identity);
+    final controller=PlannerController(PlannerStore(await openLocalDatabase(accountStorageKey:key),accountKey:key));
     try {
       await controller.load();
       return controller;
@@ -31,10 +64,20 @@ class _BootstrapState extends State<Bootstrap> {
   }
 
   @override
+  void dispose(){
+    final c=active,s=sync,connection=cloud;
+    unawaited(()async{await s?.close();await connection?.disconnect();if(c!=null){await c.store.close();c.dispose();}}());
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => FutureBuilder<PlannerController>(
     future: future,
     builder: (context, snapshot) {
-      if (snapshot.hasData) return EvolyraApp(controller: snapshot.data!);
+      if(snapshot.hasData){
+        active??=snapshot.data!;
+        return EvolyraApp(key:ValueKey(active!.store.accountKey??'local'),controller:active!,cloud:cloud,sync:sync,onSwitchVault:switchVault);
+      }
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: ThemeData(colorSchemeSeed: const Color(0xff123d32), useMaterial3: true),
@@ -57,8 +100,11 @@ class _BootstrapState extends State<Bootstrap> {
 }
 
 class EvolyraApp extends StatelessWidget {
-  const EvolyraApp({super.key, required this.controller});
+  const EvolyraApp({super.key, required this.controller,this.cloud,this.sync,this.onSwitchVault});
   final PlannerController controller;
+  final CloudConnection? cloud;
+  final SyncSession? sync;
+  final Future<void> Function(CloudConnection?)? onSwitchVault;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -79,7 +125,7 @@ class EvolyraApp extends StatelessWidget {
           visualDensity: VisualDensity.standard,
         ),
         darkTheme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff81d5ae), brightness: Brightness.dark), useMaterial3: true),
-        home: Home(controller: controller),
+        home: Home(controller: controller,cloud:cloud,sync:sync,onSwitchVault:onSwitchVault),
       );
     },
   );

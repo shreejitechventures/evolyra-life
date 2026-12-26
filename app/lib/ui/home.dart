@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import '../core/controller.dart';
 import '../core/models.dart';
+import '../core/entry.dart';
 import 'strings.dart';
 import 'calendar.dart';
+import 'planner_tools.dart';
+import 'backup_panel.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key, required this.controller});
@@ -29,7 +32,7 @@ class _HomeState extends State<Home> {
   Future<void> edit([PlannerTask? task, DateTime? initialDate, int? minute]) async {
     final result = await showDialog<PlannerTask>(
       context: context,
-      builder: (_) => TaskEditor(t: t, task: task, workspace: c.preferences.workspace, initialDate: initialDate, minute: minute),
+      builder: (_) => TaskEditor(t: t, task: task, workspace: c.preferences.workspace, initialDate: initialDate, minute: minute, projects: c.entries(EntryKind.projects)),
     );
     if (result != null) await perform(() => c.saveTask(result));
   }
@@ -49,12 +52,13 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
     final wide = constraints.maxWidth >= 760;
-    final names = [t('today'), t('tasks'), t('calendar'), t('settings')];
-    const icons = [Icons.wb_sunny_outlined, Icons.checklist_rounded, Icons.calendar_month_outlined, Icons.settings_outlined];
+    final names = [t('today'), t('tasks'), t('calendar'), t('tools'), t('settings')];
+    const icons = [Icons.wb_sunny_outlined, Icons.checklist_rounded, Icons.calendar_month_outlined, Icons.grid_view_rounded, Icons.settings_outlined];
     final content = switch (page) {
       0 => today(),
       1 => allTasks(),
       2 => PlannerCalendar(controller: c, t: t, add: (date, minute) => edit(null, date, minute), edit: (task) => edit(task), move: (task, date, minute) => perform(() => c.saveTask(task.copyWith(day: dayKey(date), startMinutes: minute)))),
+      3 => PlannerTools(controller: c, t: t),
       _ => settings(),
     };
     return Scaffold(
@@ -226,16 +230,19 @@ class _HomeState extends State<Home> {
       const SizedBox(height: 8),
       Text(t('syncInfo')),
     ]))),
+    const SizedBox(height: 12),
+    BackupPanel(controller: c, t: t),
   ]);
 }
 
 class TaskEditor extends StatefulWidget {
-  const TaskEditor({super.key, required this.t, required this.workspace, this.task, this.initialDate, this.minute});
+  const TaskEditor({super.key, required this.t, required this.workspace, this.task, this.initialDate, this.minute, this.projects = const []});
   final Words t;
   final Workspace workspace;
   final PlannerTask? task;
   final DateTime? initialDate;
   final int? minute;
+  final List<PlannerEntry> projects;
   @override
   State<TaskEditor> createState() => _TaskEditorState();
 }
@@ -254,6 +261,7 @@ class _TaskEditorState extends State<TaskEditor> {
   final checklistInput = TextEditingController();
   late bool urgent = widget.task?.urgent ?? false;
   late bool important = widget.task?.important ?? false;
+  late String projectId = widget.task?.projectId ?? '';
   void addSubtask() {
     final value = checklistInput.text.trim();
     if (value.isEmpty) return;
@@ -316,6 +324,12 @@ class _TaskEditorState extends State<TaskEditor> {
         items: Priority.values.map((p) => DropdownMenuItem(value: p, child: Text(t(p.name)))).toList(),
         onChanged: (p) { if (p != null) setState(() => priority = p); },
       ),
+      if (widget.projects.isNotEmpty) DropdownButtonFormField<String>(
+        initialValue: widget.projects.any((project) => project.id == projectId) ? projectId : '',
+        decoration: InputDecoration(labelText: t('projects')),
+        items: [DropdownMenuItem(value: '', child: Text(t('none'))), ...widget.projects.map((project) => DropdownMenuItem(value: project.id, child: Text(project.title)))],
+        onChanged: (v) => setState(() => projectId = v ?? ''),
+      ),
       SwitchListTile(title: Text(t('urgent')), value: urgent, onChanged: (value) => setState(() => urgent = value)),
       SwitchListTile(title: Text(t('important')), value: important, onChanged: (value) => setState(() => important = value)),
       Row(children: [
@@ -334,7 +348,7 @@ class _TaskEditorState extends State<TaskEditor> {
       FilledButton(onPressed: () {
         if (!keyForm.currentState!.validate()) return;
         final task = widget.task ?? PlannerTask(id: newId(), workspace: widget.workspace, title: '', day: dayKey(date));
-        Navigator.pop(context, task.copyWith(title: title.text.trim(), notes: notes.text.trim(), day: dayKey(date), priority: priority, startMinutes: startMinutes, durationMinutes: durationMinutes, reminderMinutes: reminderMinutes, recurrence: recurrence, subtasks: subtasks, urgent: urgent, important: important));
+        Navigator.pop(context, task.copyWith(title: title.text.trim(), notes: notes.text.trim(), day: dayKey(date), priority: priority, startMinutes: startMinutes, durationMinutes: durationMinutes, reminderMinutes: reminderMinutes, recurrence: recurrence, subtasks: subtasks, urgent: urgent, important: important, projectId: projectId));
       }, child: Text(t('save'))),
     ],
   );

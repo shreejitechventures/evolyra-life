@@ -27,6 +27,10 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Evolyra Life'), findsOneWidget);
       expect(find.text('Test task'), findsOneWidget);
+      await tester.tap(find.text('Tools').last);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Goals'), findsOneWidget);
       await tester.tap(find.text('Settings').last);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

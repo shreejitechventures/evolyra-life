@@ -1,11 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'database.dart';
 import 'models.dart';
+import 'entry.dart';
+import 'snapshot.dart';
+import 'backup_cipher.dart';
 
 class PlannerController extends ChangeNotifier {
   PlannerController(this.store);
   final PlannerStore store;
   List<PlannerTask> _tasks = [];
+  List<PlannerEntry> _entries = [];
   Preferences preferences = const Preferences();
 
   List<PlannerTask> get tasks => List.unmodifiable(
@@ -23,19 +27,90 @@ class PlannerController extends ChangeNotifier {
 
   List<PlannerTask> get todayTasks => tasks.where((t) => t.day == dayKey(DateTime.now())).toList();
 
+  List<PlannerEntry> entries(EntryKind kind) => List.unmodifiable(_entries.where((e) =>
+      e.workspace == preferences.workspace && e.kind == kind).toList()..sort((a,b) {
+        final date = b.day.compareTo(a.day);
+        return date == 0 ? a.title.compareTo(b.title) : date;
+      }));
+
+  Future<void> saveEntry(PlannerEntry entry) async {
+    if (entry.workspace != preferences.workspace) throw StateError('Workspace changed; retry');
+    if (entry.title.trim().isEmpty || DateTime.tryParse(entry.day) == null ||
+        !entry.value.isFinite || !entry.target.isFinite || entry.value < 0 || entry.target < 0 ||
+        entry.attachment.length > 2800000) throw ArgumentError('Invalid planner entry');
+    PlannerSnapshot.validateEntry(entry);
+    final old = _entries.where((e) => e.id == entry.id).toList();
+    if (old.isNotEmpty && (old.first.workspace != entry.workspace || old.first.kind != entry.kind)) {
+      throw StateError('Record identity cannot change');
+    }
+    final updated = entry.copyWith(updatedAt: DateTime.now().toUtc().toIso8601String());
+    await store.writeEntry(updated);
+    _entries = [..._entries.where((e) => e.id != entry.id), updated];
+    notifyListeners();
+  }
+
+  Future<void> removeEntry(PlannerEntry entry) async {
+    if (entry.workspace != preferences.workspace || _entries.any((e) => e.id == entry.id && (e.workspace != entry.workspace || e.kind != entry.kind))) throw StateError('Workspace changed');
+    await store.deleteEntry(entry.id);
+    _entries = _entries.where((e) => e.id != entry.id).toList();
+    notifyListeners();
+  }
+
+  Future<void> logHabit(PlannerEntry habit, DateTime day) async {
+    if (habit.kind != EntryKind.habits || !habitScheduled(habit, day)) return;
+    final key = dayKey(day);
+    final logs = habit.logs.toSet();
+    if (!logs.add(key)) logs.remove(key);
+    await saveEntry(habit.copyWith(logs: logs.toList()..sort()));
+  }
+
+  Future<void> convertInbox(PlannerEntry entry) async {
+    if (entry.kind != EntryKind.inbox || entry.workspace != preferences.workspace) throw StateError('Invalid inbox record');
+    final id = 'inbox-${entry.id}';
+    if (!_tasks.any((task) => task.id == id)) {
+      await saveTask(PlannerTask(id: id, workspace: entry.workspace, title: entry.title, day: entry.day, notes: entry.detail));
+    }
+    await saveEntry(entry.copyWith(state: 'done'));
+  }
+
   Future<void> load() async {
     _tasks = await store.readTasks();
+    _entries = await store.readEntries();
     preferences = await store.readPreferences();
     notifyListeners();
   }
 
+  void _verifyWorkspace(PlannerTask task) {
+    if (task.workspace != preferences.workspace ||
+        _tasks.any((current) => current.id == task.id && current.workspace != task.workspace)) {
+      throw StateError('Workspace changed; retry');
+    }
+  }
+
+  Future<String> exportEncrypted(String passphrase) async {
+    final snapshot = await store.readSnapshot();
+    PlannerSnapshot.validateTasks(snapshot.tasks);
+    PlannerSnapshot.validateEntries(snapshot.entries);
+    return BackupCipher.encrypt(snapshot.toMap(), passphrase);
+  }
+
+  Future<PlannerSnapshot> unlockBackup(String envelope, String passphrase) async =>
+      PlannerSnapshot.fromMap(await BackupCipher.decrypt(envelope, passphrase));
+
+  Future<int> importBackup(PlannerSnapshot snapshot) async {
+    final added = await store.importSnapshot(snapshot);
+    await load();
+    return added;
+  }
+
   Future<void> saveTask(PlannerTask task) async {
+    _verifyWorkspace(task);
     if (DateTime.tryParse(task.day) == null || task.startMinutes < -1 || task.startMinutes > 1439 ||
         task.durationMinutes < 1 || task.durationMinutes > 1440 || task.reminderMinutes < -1) {
       throw ArgumentError('Invalid scheduled time');
     }
     if (task.title.trim().isEmpty) throw ArgumentError('Task title is required');
-    if (task.workspace != preferences.workspace) throw StateError('Workspace changed; retry');
+    PlannerSnapshot.validateTask(task);
     final top = tasks.where((t) => t.id != task.id && t.day == task.day && t.priority == Priority.top).length;
     if (task.priority == Priority.top && top >= 3) throw StateError('Only three top priorities per day');
     await store.writeTask(task);
@@ -44,7 +119,7 @@ class PlannerController extends ChangeNotifier {
   }
 
   Future<void> toggleTask(PlannerTask task, bool done) async {
-    if (task.workspace != preferences.workspace) throw StateError('Workspace changed');
+    _verifyWorkspace(task);
     final index = _tasks.indexWhere((t) => t.id == task.id);
     if (index < 0) throw StateError('Task no longer exists');
     final current = _tasks[index];
@@ -72,7 +147,7 @@ class PlannerController extends ChangeNotifier {
   }
 
   Future<void> removeTask(PlannerTask task) async {
-    if (task.workspace != preferences.workspace) throw StateError('Workspace changed');
+    _verifyWorkspace(task);
     await store.deleteTask(task.id);
     _tasks = _tasks.where((t) => t.id != task.id).toList();
     notifyListeners();

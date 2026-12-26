@@ -25,6 +25,14 @@ class PlannerStore {
     await _tasks.record(task.id).put(db, task.toMap());
   }
 
+  Future<void> writeTasks(List<PlannerTask> tasks) async {
+    await db.transaction((transaction) async {
+      for (final task in tasks) {
+        await _tasks.record(task.id).put(transaction, task.toMap());
+      }
+    });
+  }
+
   Future<void> deleteTask(String id) async {
     await _tasks.record(id).delete(db);
   }

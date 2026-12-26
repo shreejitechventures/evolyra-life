@@ -7,6 +7,7 @@ class Words {
   }
 
   static const _en = {
+    'calendar':'Calendar', 'day':'Day', 'week':'Week', 'month':'Month', 'year':'Year', 'timeline':'Timeline', 'previous':'Previous', 'next':'Next', 'anytime':'Anytime', 'search':'Search tasks', 'duration':'Duration', 'minutes':'min', 'reminders':'Reminders', 'inAppReminder':'In-app reminder', 'none':'None', 'recurrence':'Repeat', 'daily':'Daily', 'weekdays':'Weekdays', 'weekly':'Weekly', 'monthly':'Monthly', 'urgent':'Urgent', 'important':'Important', 'subtasks':'Subtasks', 'add':'Add',
     'today':'Today', 'tasks':'Tasks', 'settings':'Settings', 'personal':'Personal',
     'business':'Business', 'student':'Student', 'family':'Family', 'welcome':'Make today count.',
     'todayPlan':'Your plan', 'topPriorities':'Top priorities', 'completed':'Completed',
@@ -22,6 +23,7 @@ class Words {
     'filterAll':'All', 'filterOpen':'Open', 'filterDone':'Done',
   };
   static const _gu = {
+    'calendar':'કૅલેન્ડર', 'day':'દિવસ', 'week':'અઠવાડિયું', 'month':'મહિનો', 'year':'વર્ષ', 'timeline':'સમયરેખા', 'previous':'પાછળ', 'next':'આગળ', 'anytime':'કોઈપણ સમયે', 'search':'કાર્ય શોધો', 'duration':'અવધિ', 'minutes':'મિનિટ', 'reminders':'યાદદાસ્ત', 'inAppReminder':'એપમાં યાદ અપાવો', 'none':'કંઈ નહીં', 'recurrence':'પુનરાવર્તન', 'daily':'દૈનિક', 'weekdays':'કાર્યદિવસો', 'weekly':'સાપ્તાહિક', 'monthly':'માસિક', 'urgent':'તાત્કાલિક', 'important':'મહત્વપૂર્ણ', 'subtasks':'ઉપકાર્યો', 'add':'ઉમેરો',
     'today':'આજે', 'tasks':'કાર્યો', 'settings':'સેટિંગ્સ', 'personal':'વ્યક્તિગત',
     'business':'વ્યવસાય', 'student':'વિદ્યાર્થી', 'family':'પરિવાર', 'welcome':'આજનો દિવસ સાર્થક બનાવો.',
     'todayPlan':'તમારું આયોજન', 'topPriorities':'મુખ્ય પ્રાથમિકતાઓ', 'completed':'પૂર્ણ',
@@ -37,6 +39,7 @@ class Words {
     'filterAll':'બધાં', 'filterOpen':'બાકી', 'filterDone':'પૂર્ણ',
   };
   static const _hi = {
+    'calendar':'कैलेंडर', 'day':'दिन', 'week':'सप्ताह', 'month':'महीना', 'year':'वर्ष', 'timeline':'समयरेखा', 'previous':'पिछला', 'next':'अगला', 'anytime':'कभी भी', 'search':'कार्य खोजें', 'duration':'अवधि', 'minutes':'मिनट', 'reminders':'अनुस्मारक', 'inAppReminder':'ऐप में अनुस्मारक', 'none':'कोई नहीं', 'recurrence':'दोहराएं', 'daily':'दैनिक', 'weekdays':'कार्यदिवस', 'weekly':'साप्ताहिक', 'monthly':'मासिक', 'urgent':'अत्यावश्यक', 'important':'महत्वपूर्ण', 'subtasks':'उपकार्य', 'add':'जोड़ें',
     'today':'आज', 'tasks':'कार्य', 'settings':'सेटिंग्स', 'personal':'व्यक्तिगत',
     'business':'व्यवसाय', 'student':'विद्यार्थी', 'family':'परिवार', 'welcome':'आज को सार्थक बनाएं।',
     'todayPlan':'आपकी योजना', 'topPriorities':'मुख्य प्राथमिकताएं', 'completed':'पूर्ण',

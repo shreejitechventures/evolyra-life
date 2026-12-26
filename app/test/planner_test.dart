@@ -64,4 +64,29 @@ void main() {
     await controller.store.close();
     controller.dispose();
   });
+  test('recurrence is deterministic and carries reset subtasks', () async {
+    final controller = PlannerController(PlannerStore(await newDatabaseFactoryMemory().openDatabase('recurring')));
+    await controller.load();
+    final recurring = PlannerTask(
+      id: newId(), workspace: Workspace.personal, title: 'Weekly review',
+      day: '2027-01-01', recurrence: Recurrence.weekly,
+      startMinutes: 540, durationMinutes: 30,
+      subtasks: const [ChecklistItem('check', 'Review goals', true)],
+    );
+    await controller.saveTask(recurring);
+    await controller.toggleTask(recurring, true);
+    expect(controller.tasks.length, 2);
+    final next = controller.tasks.singleWhere((task) => task.id != recurring.id);
+    expect(next.day, '2027-01-08');
+    expect(next.startMinutes, 540);
+    expect(next.subtasks.single.done, isFalse);
+    await controller.toggleTask(recurring, false);
+    await controller.toggleTask(recurring, true);
+    expect(controller.tasks.length, 2);
+    expect(dayKey(nextOccurrence(DateTime(2027, 1, 1), Recurrence.weekdays)!), '2027-01-04');
+    expect(dayKey(nextOccurrence(DateTime(2027, 1, 31), Recurrence.monthly)!), '2027-02-28');
+    await controller.store.close();
+    controller.dispose();
+  });
+
 }

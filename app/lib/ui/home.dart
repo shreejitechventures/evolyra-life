@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/controller.dart';
 import '../core/models.dart';
 import 'strings.dart';
+import 'calendar.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key, required this.controller});
@@ -13,6 +14,7 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   int page = 0;
   int filter = 0;
+  String search = '';
   PlannerController get c => widget.controller;
   Words get t => Words(c.preferences.language);
 
@@ -24,10 +26,10 @@ class _HomeState extends State<Home> {
     }
   }
 
-  Future<void> edit([PlannerTask? task]) async {
+  Future<void> edit([PlannerTask? task, DateTime? initialDate, int? minute]) async {
     final result = await showDialog<PlannerTask>(
       context: context,
-      builder: (_) => TaskEditor(t: t, task: task, workspace: c.preferences.workspace),
+      builder: (_) => TaskEditor(t: t, task: task, workspace: c.preferences.workspace, initialDate: initialDate, minute: minute),
     );
     if (result != null) await perform(() => c.saveTask(result));
   }
@@ -47,11 +49,12 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
     final wide = constraints.maxWidth >= 760;
-    final names = [t('today'), t('tasks'), t('settings')];
-    const icons = [Icons.wb_sunny_outlined, Icons.checklist_rounded, Icons.settings_outlined];
+    final names = [t('today'), t('tasks'), t('calendar'), t('settings')];
+    const icons = [Icons.wb_sunny_outlined, Icons.checklist_rounded, Icons.calendar_month_outlined, Icons.settings_outlined];
     final content = switch (page) {
       0 => today(),
       1 => allTasks(),
+      2 => PlannerCalendar(controller: c, t: t, add: (date, minute) => edit(null, date, minute), edit: (task) => edit(task), move: (task, date, minute) => perform(() => c.saveTask(task.copyWith(day: dayKey(date), startMinutes: minute)))),
       _ => settings(),
     };
     return Scaffold(
@@ -90,7 +93,7 @@ class _HomeState extends State<Home> {
         onDestinationSelected: (value) => setState(() => page = value),
         destinations: List.generate(names.length, (i) => NavigationDestination(icon: Icon(icons[i]), label: names[i])),
       ),
-      floatingActionButton: page == 2 ? null : FloatingActionButton.extended(
+      floatingActionButton: page >= 2 ? null : FloatingActionButton.extended(
         onPressed: () => edit(), icon: const Icon(Icons.add), label: Text(t('newTask')),
       ),
     );
@@ -101,6 +104,9 @@ class _HomeState extends State<Home> {
     final done = tasks.where((task) => task.done).length;
     final top = tasks.where((task) => task.priority == Priority.top).toList();
     final rest = tasks.where((task) => task.priority != Priority.top).toList();
+    final now = DateTime.now();
+    final minutes = now.hour * 60 + now.minute;
+    final reminders = tasks.where((task) => !task.done && task.startMinutes >= 0 && task.reminderMinutes >= 0 && minutes >= task.startMinutes - task.reminderMinutes).toList();
     return ListView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 110), children: [
       Text(MaterialLocalizations.of(context).formatFullDate(DateTime.now()), style: Theme.of(context).textTheme.labelLarge),
       const SizedBox(height: 8),
@@ -121,6 +127,11 @@ class _HomeState extends State<Home> {
         ])),
       ),
       const SizedBox(height: 20),
+      if (reminders.isNotEmpty) ...[
+        section(t('reminders')),
+        ...reminders.map((task) => Card(child: ListTile(leading: const Icon(Icons.notifications_active_outlined), title: Text(task.title), subtitle: Text(t('inAppReminder')), onTap: () => edit(task)))),
+        const SizedBox(height: 16),
+      ],
       section(t('topPriorities')),
       if (top.isEmpty) Text(t('addFirst'), style: Theme.of(context).textTheme.bodyMedium),
       ...top.map(taskTile),
@@ -147,9 +158,11 @@ class _HomeState extends State<Home> {
   ])));
 
   Widget allTasks() {
-    final tasks = c.tasks.where((task) => filter == 0 || (filter == 1 && !task.done) || (filter == 2 && task.done)).toList();
+    final tasks = c.tasks.where((task) => (filter == 0 || (filter == 1 && !task.done) || (filter == 2 && task.done)) && ('${task.title} ${task.notes}').toLowerCase().contains(search.toLowerCase())).toList();
     return ListView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 110), children: [
       section(t('upcoming')),
+      TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t('search')), onChanged: (value) => setState(() => search = value)),
+      const SizedBox(height: 12),
       Wrap(spacing: 8, children: List.generate(3, (i) => ChoiceChip(
         label: Text([t('filterAll'), t('filterOpen'), t('filterDone')][i]),
         selected: filter == i,
@@ -162,9 +175,9 @@ class _HomeState extends State<Home> {
   }
 
   Widget taskTile(PlannerTask task) => Card(child: ListTile(
-    leading: Checkbox(value: task.done, onChanged: (value) => perform(() => c.saveTask(task.copyWith(done: value ?? false)))),
+    leading: Checkbox(value: task.done, onChanged: (value) => perform(() => c.toggleTask(task, value ?? false))),
     title: Text(task.title, style: TextStyle(decoration: task.done ? TextDecoration.lineThrough : null)),
-    subtitle: Text('${task.day} · ${t(task.priority.name)}', maxLines: 1, overflow: TextOverflow.ellipsis),
+    subtitle: Text('${task.day} · ${t(task.priority.name)}${task.recurrence == Recurrence.none ? '' : ' · ${t(task.recurrence.name)}'}${task.subtasks.isEmpty ? '' : ' · ${task.subtasks.where((s) => s.done).length}/${task.subtasks.length}'}', maxLines: 2, overflow: TextOverflow.ellipsis),
     onTap: () => edit(task),
     trailing: IconButton(tooltip: t('delete'), icon: const Icon(Icons.delete_outline), onPressed: () => askDelete(task)),
   ));
@@ -209,10 +222,12 @@ class _HomeState extends State<Home> {
 }
 
 class TaskEditor extends StatefulWidget {
-  const TaskEditor({super.key, required this.t, required this.workspace, this.task});
+  const TaskEditor({super.key, required this.t, required this.workspace, this.task, this.initialDate, this.minute});
   final Words t;
   final Workspace workspace;
   final PlannerTask? task;
+  final DateTime? initialDate;
+  final int? minute;
   @override
   State<TaskEditor> createState() => _TaskEditorState();
 }
@@ -221,14 +236,28 @@ class _TaskEditorState extends State<TaskEditor> {
   final keyForm = GlobalKey<FormState>();
   late final title = TextEditingController(text: widget.task?.title ?? '');
   late final notes = TextEditingController(text: widget.task?.notes ?? '');
-  late DateTime date = DateTime.tryParse(widget.task?.day ?? '') ?? DateTime.now();
+  late DateTime date = DateTime.tryParse(widget.task?.day ?? '') ?? widget.initialDate ?? DateTime.now();
   late Priority priority = widget.task?.priority ?? Priority.normal;
+  late int startMinutes = widget.task?.startMinutes ?? widget.minute ?? -1;
+  late int durationMinutes = widget.task?.durationMinutes ?? 30;
+  late int reminderMinutes = widget.task?.reminderMinutes ?? -1;
+  late Recurrence recurrence = widget.task?.recurrence ?? Recurrence.none;
+  late List<ChecklistItem> subtasks = [...?widget.task?.subtasks];
+  final checklistInput = TextEditingController();
+  late bool urgent = widget.task?.urgent ?? false;
+  late bool important = widget.task?.important ?? false;
+  void addSubtask() {
+    final value = checklistInput.text.trim();
+    if (value.isEmpty) return;
+    setState(() { subtasks.add(ChecklistItem(newId(), value, false)); checklistInput.clear(); });
+  }
   Words get t => widget.t;
 
   @override
   void dispose() {
     title.dispose();
     notes.dispose();
+    checklistInput.dispose();
     super.dispose();
   }
 
@@ -247,19 +276,57 @@ class _TaskEditorState extends State<TaskEditor> {
           if (chosen != null && mounted) setState(() => date = chosen);
         },
       ),
+      Row(children: [
+        Expanded(child: OutlinedButton.icon(
+          icon: const Icon(Icons.schedule),
+          label: Text(startMinutes < 0 ? t('anytime') : MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(hour: startMinutes ~/ 60, minute: startMinutes % 60))),
+          onPressed: () async {
+            final selected = await showTimePicker(context: context, initialTime: startMinutes < 0 ? TimeOfDay.now() : TimeOfDay(hour: startMinutes ~/ 60, minute: startMinutes % 60));
+            if (selected != null && mounted) setState(() => startMinutes = selected.hour * 60 + selected.minute);
+          },
+        )),
+        if (startMinutes >= 0) IconButton(onPressed: () => setState(() => startMinutes = -1), icon: const Icon(Icons.clear), tooltip: t('anytime')),
+      ]),
+      DropdownButtonFormField<int>(
+        initialValue: durationMinutes, decoration: InputDecoration(labelText: t('duration')),
+        items: [15,30,45,60,90,120,180].map((v) => DropdownMenuItem(value: v, child: Text('$v ${t('minutes')}'))).toList(),
+        onChanged: (v) { if (v != null) setState(() => durationMinutes = v); },
+      ),
+      DropdownButtonFormField<int>(
+        initialValue: reminderMinutes, decoration: InputDecoration(labelText: t('inAppReminder')),
+        items: [-1,0,5,15,30,60].map((v) => DropdownMenuItem(value: v, child: Text(v < 0 ? t('none') : '$v ${t('minutes')}'))).toList(),
+        onChanged: (v) { if (v != null) setState(() => reminderMinutes = v); },
+      ),
+      DropdownButtonFormField<Recurrence>(
+        initialValue: recurrence, decoration: InputDecoration(labelText: t('recurrence')),
+        items: Recurrence.values.map((v) => DropdownMenuItem(value: v, child: Text(t(v.name)))).toList(),
+        onChanged: (v) { if (v != null) setState(() => recurrence = v); },
+      ),
       DropdownButtonFormField<Priority>(
         initialValue: priority,
         decoration: InputDecoration(labelText: t('priority')),
         items: Priority.values.map((p) => DropdownMenuItem(value: p, child: Text(t(p.name)))).toList(),
         onChanged: (p) { if (p != null) setState(() => priority = p); },
       ),
+      SwitchListTile(title: Text(t('urgent')), value: urgent, onChanged: (value) => setState(() => urgent = value)),
+      SwitchListTile(title: Text(t('important')), value: important, onChanged: (value) => setState(() => important = value)),
+      Row(children: [
+        Expanded(child: TextField(controller: checklistInput, decoration: InputDecoration(labelText: t('subtasks')), onSubmitted: (_) => addSubtask())),
+        IconButton(tooltip: t('add'), icon: const Icon(Icons.add), onPressed: addSubtask),
+      ]),
+      ...subtasks.asMap().entries.map((e) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Checkbox(value: e.value.done, onChanged: (v) => setState(() => subtasks[e.key] = e.value.copyWith(done: v ?? false))),
+        title: Text(e.value.text),
+        trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => subtasks.removeAt(e.key))),
+      )),
     ])))),
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
       FilledButton(onPressed: () {
         if (!keyForm.currentState!.validate()) return;
         final task = widget.task ?? PlannerTask(id: newId(), workspace: widget.workspace, title: '', day: dayKey(date));
-        Navigator.pop(context, task.copyWith(title: title.text.trim(), notes: notes.text.trim(), day: dayKey(date), priority: priority));
+        Navigator.pop(context, task.copyWith(title: title.text.trim(), notes: notes.text.trim(), day: dayKey(date), priority: priority, startMinutes: startMinutes, durationMinutes: durationMinutes, reminderMinutes: reminderMinutes, recurrence: recurrence, subtasks: subtasks, urgent: urgent, important: important));
       }, child: Text(t('save'))),
     ],
   );

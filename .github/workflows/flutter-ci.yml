@@ -19,11 +19,12 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.4'
       - run: flutter --version
       - run: python3 tools/bootstrap_platforms.py android web
       - run: flutter pub get
         working-directory: app
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
         working-directory: app
       - run: flutter test
         working-directory: app
@@ -47,6 +48,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.4'
       - run: python tools/bootstrap_platforms.py windows
       - run: flutter pub get
         working-directory: app

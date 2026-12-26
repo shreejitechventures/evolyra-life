@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+import '../core/controller.dart';
+import '../core/models.dart';
+import 'strings.dart';
+
+typedef AddScheduled = Future<void> Function(DateTime day, int minute);
+
+class PlannerCalendar extends StatefulWidget {
+  const PlannerCalendar({super.key, required this.controller, required this.t, required this.add, required this.edit, required this.move});
+  final PlannerController controller;
+  final Words t;
+  final AddScheduled add;
+  final Future<void> Function(PlannerTask task) edit;
+  final Future<void> Function(PlannerTask task, DateTime day, int minute) move;
+
+  @override
+  State<PlannerCalendar> createState() => _PlannerCalendarState();
+}
+
+class _PlannerCalendarState extends State<PlannerCalendar> {
+  DateTime day = DateTime.now();
+  String mode = 'week';
+  Words get t => widget.t;
+  DateTime offset(DateTime d, int delta) => DateTime(d.year, d.month, d.day + delta);
+  List<PlannerTask> tasks(DateTime d) => widget.controller.tasks.where((task) => task.day == dayKey(d)).toList();
+  void shift(int direction) => setState(() {
+    day = switch (mode) {
+      'year' => DateTime(day.year + direction, day.month, 1),
+      'month' => DateTime(day.year, day.month + direction, 1),
+      'week' => offset(day, 7 * direction),
+      _ => offset(day, direction),
+    };
+  });
+  String time(PlannerTask task) => task.startMinutes < 0 ? t('anytime') :
+      MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(hour: task.startMinutes ~/ 60, minute: task.startMinutes % 60));
+  Widget taskCard(PlannerTask task) => LongPressDraggable<PlannerTask>(
+    data: task,
+    feedback: Material(elevation: 4, borderRadius: BorderRadius.circular(12), child: Padding(padding: const EdgeInsets.all(12), child: Text(task.title))),
+    child: Card(child: ListTile(
+      dense: true, leading: Icon(task.done ? Icons.check_circle : Icons.schedule, size: 18),
+      title: Text(task.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(time(task)),
+      onTap: () => widget.edit(task),
+    )),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final local = MaterialLocalizations.of(context);
+    return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 100), children: [
+      Row(children: [Expanded(child: Text(t('calendar'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold))), FilledButton.tonalIcon(onPressed: () => setState(() => day = DateTime.now()), icon: const Icon(Icons.today), label: Text(t('today')))]),
+      const SizedBox(height: 12),
+      Wrap(spacing: 6, children: ['day','week','month','year','timeline'].map((v) => ChoiceChip(label: Text(t(v)), selected: mode == v, onSelected: (_) => setState(() => mode = v))).toList()),
+      const SizedBox(height: 10),
+      Row(children: [
+        IconButton(onPressed: () => shift(-1), icon: const Icon(Icons.chevron_left), tooltip: t('previous')),
+        Expanded(child: Text(mode == 'year' ? '${day.year}' : mode == 'month' ? local.formatMonthYear(day) : local.formatFullDate(day), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium)),
+        IconButton(onPressed: () => shift(1), icon: const Icon(Icons.chevron_right), tooltip: t('next')),
+      ]),
+      const SizedBox(height: 12),
+      if (mode == 'week') week(),
+      if (mode == 'month') month(),
+      if (mode == 'year') year(),
+      if (mode == 'day') daily(),
+      if (mode == 'timeline') ...widget.controller.tasks.where((x) => x.day.compareTo(dayKey(day)) >= 0).take(100).map((task) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(task.day), taskCard(task)])),
+      if (mode == 'month' || mode == 'week') ...[
+        const SizedBox(height: 20),
+        Text(local.formatFullDate(day), style: Theme.of(context).textTheme.titleLarge),
+        ...tasks(day).map(taskCard),
+        if (tasks(day).isEmpty) Text(t('noTasks')),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(onPressed: () => widget.add(day, -1), icon: const Icon(Icons.add), label: Text(t('newTask'))),
+      ],
+    ]);
+  }
+
+  Widget week() {
+    final monday = offset(day, 1 - day.weekday);
+    return LayoutBuilder(builder: (context, box) {
+      final width = box.maxWidth >= 760 ? (box.maxWidth - 48) / 7 : (box.maxWidth - 8) / 2;
+      return Wrap(spacing: 8, runSpacing: 8, children: List.generate(7, (index) {
+        final date = offset(monday, index);
+        final selected = dayKey(date) == dayKey(day);
+        return SizedBox(width: width, child: DragTarget<PlannerTask>(
+          onAcceptWithDetails: (details) => widget.move(details.data, date, details.data.startMinutes),
+          builder: (context, candidates, _) => Card(
+            color: selected || candidates.isNotEmpty ? Theme.of(context).colorScheme.secondaryContainer : null,
+            child: Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              TextButton(onPressed: () => setState(() => day = date), child: Column(children: [Text(MaterialLocalizations.of(context).formatShortDate(date)), Text('${tasks(date).length}')])),
+              ...tasks(date).take(4).map(taskCard),
+              if (tasks(date).length > 4) Text('+${tasks(date).length - 4}'),
+              IconButton(onPressed: () => widget.add(date, -1), icon: const Icon(Icons.add), tooltip: t('newTask')),
+            ])),
+          ),
+        ));
+      }));
+    });
+  }
+
+  Widget month() {
+    final first = DateTime(day.year, day.month, 1);
+    final start = offset(first, 1 - first.weekday);
+    return GridView.count(
+      crossAxisCount: 7, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 4, crossAxisSpacing: 4, childAspectRatio: 1.02,
+      children: List.generate(42, (index) {
+        final date = offset(start, index);
+        final selected = dayKey(date) == dayKey(day);
+        return DragTarget<PlannerTask>(
+          onAcceptWithDetails: (details) => widget.move(details.data, date, details.data.startMinutes),
+          builder: (context, candidates, _) => Material(
+            color: selected || candidates.isNotEmpty ? Theme.of(context).colorScheme.secondaryContainer : Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(8),
+            child: InkWell(onTap: () => setState(() => day = date), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('${date.day}', style: TextStyle(fontWeight: selected ? FontWeight.bold : FontWeight.normal, color: date.month == day.month ? null : Theme.of(context).colorScheme.outline)),
+              if (tasks(date).isNotEmpty) Text('${tasks(date).length}', style: const TextStyle(fontSize: 11)),
+            ])),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget year() => GridView.count(
+    crossAxisCount: 3, childAspectRatio: 1.6, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+    children: List.generate(12, (index) {
+      final month = DateTime(day.year, index + 1, 1);
+      final prefix = dayKey(month).substring(0, 7);
+      final count = widget.controller.tasks.where((t) => t.day.startsWith(prefix)).length;
+      return Card(child: InkWell(onTap: () => setState(() { day = month; mode = 'month'; }), child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(MaterialLocalizations.of(context).formatMonthYear(month), textAlign: TextAlign.center), Text('$count')]))));
+    }),
+  );
+
+  Widget daily() {
+    final all = tasks(day);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ...all.where((task) => task.startMinutes < 0).map(taskCard),
+      ...List.generate(24, (hour) => DragTarget<PlannerTask>(
+        onAcceptWithDetails: (d) => widget.move(d.data, day, hour * 60),
+        builder: (context, candidates, _) => Card(
+          color: candidates.isNotEmpty ? Theme.of(context).colorScheme.secondaryContainer : null,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.all(12), child: Text(MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(hour: hour, minute: 0)))),
+            Expanded(child: Column(children: all.where((task) => task.startMinutes >= 0 && task.startMinutes ~/ 60 == hour).map(taskCard).toList())),
+            IconButton(onPressed: () => widget.add(day, hour * 60), icon: const Icon(Icons.add), tooltip: t('newTask')),
+          ]),
+        ),
+      )),
+    ]);
+  }
+}

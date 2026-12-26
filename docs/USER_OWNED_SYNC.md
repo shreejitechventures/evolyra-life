@@ -34,3 +34,13 @@ Official provider documentation:
 - https://developers.google.com/workspace/drive/api/guides/appdata
 - https://learn.microsoft.com/en-us/graph/onedrive-sharepoint-appfolder
 - https://developers.google.com/identity/protocols/oauth2/native-app
+
+
+## Current implementation boundary
+
+- Encrypted portable task and planner-record snapshots, including user-owned attachments, and transactional add-only import are implemented. Conflicts cancel the import rather than silently overwrite data.
+- The HTTP adapters in `app/lib/core/cloud_backup.dart` implement app-folder listing, upload, download and deletion using a provider-issued access token, with account identity lookup, per-vault membership checks, restricted HTTPS endpoints, no token persistence and no application server. Microsoft download requests to the provider's temporary download URL omit the bearer token.
+- `account_vault.dart` provides isolated local database namespaces derived from the provider's stable subject ID; opening a namespace does not copy local-only records. A future sign-in UI must select that vault before any transfer. These components are intentionally **not a working sign-in/sync UI** yet.
+- Cloud transport currently accepts encrypted containers up to 5 MB. Larger snapshots can be exported manually; resumable upload and concurrent/delta sync are still required.
+- Before enabling any provider, configure public OAuth client IDs for the target platform, implement the supported OAuth authorization flow, and test actual user consent, token revocation, account switching, storage quotas, redirects and browser CORS. No client secrets or access tokens belong in GitHub. Tests use mocked provider responses, not real accounts.
+- Android's generated manifest disables automatic app backup and defines cloud/device-transfer exclusions. Physical-device validation remains required; iOS backup exclusion must also be verified.

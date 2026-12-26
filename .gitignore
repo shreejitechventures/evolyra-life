@@ -17,3 +17,5 @@ app/web/
 app/windows/
 app/ios/
 app/.metadata
+
+app/flutter_launcher_icons.yaml

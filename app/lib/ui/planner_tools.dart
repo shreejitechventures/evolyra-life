@@ -8,6 +8,7 @@ import '../core/entry.dart';
 import '../core/models.dart';
 import 'strings.dart';
 import 'execution_tools.dart';
+import 'notebook.dart';
 
 IconData entryIcon(EntryKind kind) => switch (kind) {
   EntryKind.goals => Icons.track_changes_rounded,
@@ -33,14 +34,18 @@ class PlannerTools extends StatelessWidget {
   final PlannerController controller;
   final Words t;
   void open(BuildContext context, EntryKind kind) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EntryScreen(controller: controller, kind: kind)));
+    if (kind == EntryKind.notebook) {
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NotebookScreen(controller: controller)));
+    } else {
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EntryScreen(controller: controller, kind: kind)));
+    }
   }
   @override
   Widget build(BuildContext context) {
     final groups = <String,List<EntryKind>>{
       'plan': [EntryKind.goals, EntryKind.vision, EntryKind.habits, EntryKind.countdowns],
       'life': [EntryKind.journal, EntryKind.finance, EntryKind.health, EntryKind.routines],
-      'work': [EntryKind.projects, EntryKind.notes, EntryKind.learning, EntryKind.inbox, EntryKind.clients],
+      'work': [EntryKind.projects, EntryKind.notes, EntryKind.notebook, EntryKind.learning, EntryKind.inbox, EntryKind.clients],
     };
     return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 80), children: [
       Text(t('tools'), style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),

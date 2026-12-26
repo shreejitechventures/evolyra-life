@@ -7,11 +7,15 @@ import 'models.dart';
 import 'entry.dart';
 import 'snapshot.dart';
 
-Future<Database> openLocalDatabase() async {
-  if (kIsWeb) return databaseFactoryWeb.openDatabase('evolyra-life-v1');
+Future<Database> openLocalDatabase({String? accountStorageKey}) async {
+  if (accountStorageKey != null && !RegExp(r'^[a-f0-9]{64}$').hasMatch(accountStorageKey)) {
+    throw ArgumentError('Invalid account vault key.');
+  }
+  final name = accountStorageKey == null ? 'evolyra-life-v1' : 'evolyra-life-account-$accountStorageKey-v1';
+  if (kIsWeb) return databaseFactoryWeb.openDatabase(name);
   final directory = await getApplicationSupportDirectory();
   await directory.create(recursive: true);
-  return databaseFactoryIo.openDatabase(p.join(directory.path, 'evolyra-life-v1.db'));
+  return databaseFactoryIo.openDatabase(p.join(directory.path, '$name.db'));
 }
 
 class PlannerStore {

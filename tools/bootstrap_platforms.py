@@ -30,7 +30,24 @@ with tempfile.TemporaryDirectory() as scratch:
     android = app / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
     if android.exists():
         text = android.read_text(encoding="utf-8")
-        android.write_text(text.replace('android:label="evolyra_life"', 'android:label="Evolyra Life"'), encoding="utf-8")
+        text = text.replace('android:label="evolyra_life"', 'android:label="Evolyra Life"')
+        # Prevent the OS cloud backup path from bypassing the encrypted export flow.
+        for name, value in {
+            "allowBackup": "false", "fullBackupContent": "false",
+            "dataExtractionRules": "@xml/evolyra_data_extraction",
+            "usesCleartextTraffic": "false",
+        }.items():
+            text = re.sub(r'\s+android:' + name + r'="[^"]*"', '', text)
+            text = text.replace("<application", f'<application android:{name}="{value}"', 1)
+        if 'android.permission.INTERNET' not in text:
+            text = text.replace("<application", '<uses-permission android:name="android.permission.INTERNET" />\n    <application', 1)
+        android.write_text(text, encoding="utf-8")
+        rules = android.parent / "res" / "xml" / "evolyra_data_extraction.xml"
+        rules.parent.mkdir(parents=True, exist_ok=True)
+        exclusions = "".join(f'<exclude domain="{domain}" path="." />' for domain in
+                             ("root", "file", "database", "sharedpref", "external",
+                              "device_root", "device_file", "device_database", "device_sharedpref"))
+        rules.write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<data-extraction-rules><cloud-backup>{exclusions}</cloud-backup><device-transfer>{exclusions}</device-transfer></data-extraction-rules>\n', encoding="utf-8")
     web = app / "web"
     if web.exists():
         index = web / "index.html"
@@ -44,3 +61,23 @@ with tempfile.TemporaryDirectory() as scratch:
     win = app / "windows" / "runner" / "main.cpp"
     if win.exists():
         win.write_text(win.read_text(encoding="utf-8").replace('L"evolyra_life"', 'L"Evolyra Life"'), encoding="utf-8")
+
+    # Generate only the platform launcher icons present in this build.
+    selected = set(args.platforms)
+    flag = lambda name: "true" if name in selected else "false"
+    icon_config = f"""flutter_launcher_icons:
+  image_path: assets/brand/app-icon.png
+  android: {flag('android')}
+  ios: {flag('ios')}
+  remove_alpha_ios: true
+  web:
+    generate: {flag('web')}
+    image_path: assets/brand/app-icon.png
+    background_color: '#F7F7EF'
+    theme_color: '#123D32'
+  windows:
+    generate: {flag('windows')}
+    image_path: assets/brand/app-icon.png
+    icon_size: 48
+"""
+    (app / "flutter_launcher_icons.yaml").write_text(icon_config, encoding="utf-8")

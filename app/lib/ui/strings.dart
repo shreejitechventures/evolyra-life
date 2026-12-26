@@ -7,6 +7,14 @@ class Words {
   }
 
   static const _en = {
+    'newPage':'New page',
+    'inkEmpty':'Start a page with your stylus, finger or mouse.',
+    'inkInvalid':'This page could not be read. It will not be overwritten.',
+    'unsaved':'Unsaved changes',
+    'inkColor':'Ink color',
+    'undo':'Undo stroke',
+    'clearPage':'Clear page',
+
     'encryptedBackups': "Encrypted planner backups",
     'backupInfo': "Export all workspaces' tasks and planner records as an encrypted file. Save it to your own Drive or OneDrive, then import it on another device. This is manual backup, not automatic sync. Device preferences stay local.",
     'exportBackup': "Export backup",
@@ -42,6 +50,14 @@ class Words {
     'filterAll':'All', 'filterOpen':'Open', 'filterDone':'Done',
   };
   static const _gu = {
+    'newPage':'નવું પાનું',
+    'inkEmpty':'સ્ટાઇલસ, આંગળી અથવા માઉસથી પાનું શરૂ કરો.',
+    'inkInvalid':'આ પાનું વાંચી શકાયું નથી. તે બદલાશે નહીં.',
+    'unsaved':'વણસાચવેલા ફેરફારો',
+    'inkColor':'શાહીનો રંગ',
+    'undo':'સ્ટ્રોક પાછો લો',
+    'clearPage':'પાનું સાફ કરો',
+
     'encryptedBackups': "એન્ક્રિપ્ટેડ આયોજન બેકઅપ",
     'backupInfo': "બધા કાર્યક્ષેત્રોના કાર્યો અને આયોજનની એન્ક્રિપ્ટેડ ફાઇલ બનાવો. તમારા Drive અથવા OneDrive માં રાખો અને બીજા ઉપકરણ પર આયાત કરો. આ મેન્યુઅલ બેકઅપ છે, ઓટોમેટિક સિંક નથી. ઉપકરણની પસંદગીઓ સ્થાનિક રહે છે.",
     'exportBackup': "બેકઅપ નિકાસ",
@@ -77,6 +93,14 @@ class Words {
     'filterAll':'બધાં', 'filterOpen':'બાકી', 'filterDone':'પૂર્ણ',
   };
   static const _hi = {
+    'newPage':'नया पृष्ठ',
+    'inkEmpty':'स्टाइलस, उंगली या माउस से पृष्ठ शुरू करें।',
+    'inkInvalid':'यह पृष्ठ नहीं पढ़ा जा सका। इसे नहीं बदला जाएगा।',
+    'unsaved':'बिना सहेजे बदलाव',
+    'inkColor':'स्याही का रंग',
+    'undo':'स्ट्रोक वापस लें',
+    'clearPage':'पृष्ठ साफ़ करें',
+
     'encryptedBackups': "एन्क्रिप्टेड योजना बैकअप",
     'backupInfo': "सभी कार्यक्षेत्रों के कार्य और योजना की एन्क्रिप्टेड फ़ाइल बनाएं। अपने Drive या OneDrive में रखें और दूसरे उपकरण पर आयात करें। यह मैनुअल बैकअप है, स्वचालित सिंक नहीं। उपकरण की प्राथमिकताएं स्थानीय रहती हैं।",
     'exportBackup': "बैकअप निर्यात",

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'models.dart';
 import 'entry.dart';
+import 'ink.dart';
 
 /// Versioned snapshot, independent of encryption and the transport layer.
 class PlannerSnapshot {
@@ -95,6 +96,7 @@ class PlannerSnapshot {
   }
 
   static void validateEntry(PlannerEntry entry) {
+    if (entry.kind == EntryKind.notebook) InkPage.decode(entry.attachment);
     if (entry.id.isEmpty || entry.id.length > 128 || entry.title.trim().isEmpty ||
         entry.title.length > 160 || !_validDay(entry.day) || entry.detail.length > 4000 ||
         entry.category.length > 128 || entry.state.length > 64 || entry.unit.length > 12 ||

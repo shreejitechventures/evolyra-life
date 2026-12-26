@@ -12,3 +12,8 @@ build/
 key.properties
 .DS_Store
 .idea/
+app/android/
+app/web/
+app/windows/
+app/ios/
+app/.metadata

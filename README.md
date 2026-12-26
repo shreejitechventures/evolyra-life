@@ -6,14 +6,14 @@
 
 An open-source, offline-first personal and business planner by **Shreeji Tech Ventures**. Core features will be free with respectful advertising and optional sponsorships.
 
-**Project status:** Phase 01 — product specification and repository foundation. No installable app is available yet.
+**Project status:** Phase 02 — Flutter foundation under development. Verified releases will be published after build and acceptance gates.
 
 ## Product
 
 One place for daily planning, goals, habits, projects, focus, calendars, notes, journaling, and personal or business organization. The target platforms are Android, iOS, Windows, web, and tablets. Initial languages: English, Gujarati, Hindi.
 
 - Local-first: core workflows work without an account, internet access, or AI.
-- Optional online synchronization and user-controlled AI assistance.
+- Optional online synchronization directly to the user's own Google Drive or OneDrive account, and separately opt-in user-controlled AI assistance. No developer-operated storage receives planner records.
 - No premium feature locks for the core planner.
 - Non-disruptive advertising; no targeting using private planner content.
 - Full data export, deletion, and import paths.
@@ -24,6 +24,8 @@ One place for daily planning, goals, habits, projects, focus, calendars, notes, 
 - [Architecture and data design](docs/ARCHITECTURE.md)
 - [Advertising and privacy design](docs/ADS_AND_PRIVACY.md)
 - [Brand guidelines](docs/BRAND.md)
+- [User-owned backup and sync](docs/USER_OWNED_SYNC.md)
+- [Development/build guide](docs/BUILD.md)
 - [Development roadmap](ROADMAP.md)
 - [Contribution guide](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)

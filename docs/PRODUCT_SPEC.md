@@ -4,7 +4,7 @@
 Evolyra is the brand; Evolyra Life is the product. The name is year-independent. Tagline: Plan. Progress. Evolve. Developer: Shreeji Tech Ventures. Free with advertising; no core feature paywall.
 
 ## Users and workspaces
-Personal, business, student and family. Local workspace separation is required. Shared family/business collaboration is a later, opt-in online feature. No real client or user data in development fixtures.
+Personal, business, student and family. Local workspace separation is required. Shared family/business collaboration is later and opt-in; evaluate user-authorized direct cloud sharing without a developer database. No real client or user data in development fixtures. Personal planner data is never stored on a company server; see USER_OWNED_SYNC.md.
 
 ## Modules and intended acceptance
 | Module | Minimum functional outcome |

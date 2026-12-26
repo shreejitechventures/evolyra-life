@@ -10,7 +10,7 @@ class PlannerSnapshot {
       : tasks = List.unmodifiable(tasks), entries = List.unmodifiable(entries);
   final List<PlannerTask> tasks;
   final List<PlannerEntry> entries;
-  static const schema = 2;
+  static const schema = 3;
   static const maxTasks = 10000;
 
   Map<String, Object?> toMap() => {
@@ -29,7 +29,10 @@ class PlannerSnapshot {
         task.title.length > 160 || task.notes.length > 2000 || !_validDay(task.day) ||
         task.startMinutes < -1 || task.startMinutes > 1439 ||
         task.durationMinutes < 1 || task.durationMinutes > 1440 ||
-        task.reminderMinutes < -1 || task.reminderMinutes > 10080 || task.monthlyDay < 0 || task.monthlyDay > 31 ||
+        task.reminderMinutes < -1 || task.reminderMinutes > 10080 ||
+        task.additionalReminders.length>4 || task.additionalReminders.any((v)=>v<0||v>10080) ||
+        task.reminderOffsets.toSet().length!=task.reminderOffsets.length ||
+        (task.additionalReminders.isNotEmpty&&task.reminderMinutes<0) || task.monthlyDay < 0 || task.monthlyDay > 31 ||
         task.seriesId.length > 128 || task.projectId.length > 128 || task.subtasks.length > 500 ||
         (task.completedAt.isNotEmpty && DateTime.tryParse(task.completedAt) == null)) {
       throw const FormatException('Invalid task data.');
@@ -59,7 +62,7 @@ class PlannerSnapshot {
   }
 
   factory PlannerSnapshot.fromMap(Map<String,Object?> data) {
-    if (![1, schema].contains(data['schema']) || data.keys.any((key) => !['schema','tasks','entries'].contains(key))) {
+    if (![1, 2, schema].contains(data['schema']) || data.keys.any((key) => !['schema','tasks','entries'].contains(key))) {
       throw const FormatException('Unsupported snapshot schema.');
     }
     final list = data['tasks'];

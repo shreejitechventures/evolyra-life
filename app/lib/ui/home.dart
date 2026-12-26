@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../core/reminders.dart';
 import '../core/controller.dart';
 import '../core/models.dart';
 import '../core/entry.dart';
 import '../core/quick_capture.dart';
 import 'strings.dart';
 import 'sponsor_card.dart';
+import 'offline_vault_panel.dart';
+import '../core/account_vault.dart';
 import 'calendar.dart';
 import 'planner_tools.dart';
 import 'backup_panel.dart';
@@ -13,11 +17,12 @@ import 'cloud_panel.dart';
 import '../core/sync_engine.dart';
 
 class Home extends StatefulWidget {
-  const Home({super.key, required this.controller, this.cloud, this.sync, this.onSwitchVault});
+  const Home({super.key, required this.controller, this.cloud, this.sync, this.onSwitchVault,this.onSwitchOffline});
   final PlannerController controller;
   final CloudConnection? cloud;
   final SyncSession? sync;
   final Future<void> Function(CloudConnection?)? onSwitchVault;
+  final Future<void> Function(OfflineVault)? onSwitchOffline;
   @override
   State<Home> createState() => _HomeState();
 }
@@ -27,6 +32,9 @@ class _HomeState extends State<Home> {
   int filter = 0;
   String search = '';
   String projectFilter = '';
+  Timer? reminderClock;
+  @override void initState(){super.initState();reminderClock=Timer.periodic(const Duration(seconds:30),(_){if(mounted&&page==0)setState((){});});}
+  @override void dispose(){reminderClock?.cancel();super.dispose();}
   PlannerController get c => widget.controller;
   Words get t => Words(c.preferences.language);
 
@@ -91,7 +99,7 @@ class _HomeState extends State<Home> {
           const Flexible(child: Text('Evolyra Life', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700))),
         ]),
         actions: [
-          if (wide) Padding(padding: const EdgeInsets.all(12), child: Center(child: Text(widget.cloud == null ? t('localMode') : t('cloudAccount'), style: Theme.of(context).textTheme.labelMedium))),
+          if (wide) Padding(padding: const EdgeInsets.all(12), child: Center(child: Text(c.store.accountKey == null ? t('localMode') : widget.cloud == null ? t('offlineAccount') : t('cloudAccount'), style: Theme.of(context).textTheme.labelMedium))),
           if (constraints.maxWidth < 520)
             PopupMenuButton<Workspace>(
               tooltip: '${t('workspace')}: ${t(c.preferences.workspace.name)}',
@@ -139,8 +147,7 @@ class _HomeState extends State<Home> {
     final top = tasks.where((task) => task.priority == Priority.top).toList();
     final rest = tasks.where((task) => task.priority != Priority.top).toList();
     final now = DateTime.now();
-    final minutes = now.hour * 60 + now.minute;
-    final reminders = tasks.where((task) => !task.done && task.startMinutes >= 0 && task.reminderMinutes >= 0 && minutes >= task.startMinutes - task.reminderMinutes).toList();
+    final reminders = dueReminders(c.tasks,now);
     return ListView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 110), children: [
       Text(MaterialLocalizations.of(context).formatFullDate(DateTime.now()), style: Theme.of(context).textTheme.labelLarge),
       const SizedBox(height: 8),
@@ -165,7 +172,7 @@ class _HomeState extends State<Home> {
       const SizedBox(height: 20),
       if (reminders.isNotEmpty) ...[
         section(t('reminders')),
-        ...reminders.map((task) => Card(child: ListTile(leading: const Icon(Icons.notifications_active_outlined), title: Text(task.title), subtitle: Text(t('inAppReminder')), onTap: () => edit(task)))),
+        ...reminders.map((reminder) => Card(child: ListTile(leading: const Icon(Icons.notifications_active_outlined), title: Text(reminder.task.title), subtitle: Text('${reminder.task.day} · ${t('reminderDue')} ${reminder.count}/${reminder.total}'), onTap: () => edit(reminder.task)))),
         const SizedBox(height: 16),
       ],
       section(t('topPriorities')),
@@ -267,7 +274,7 @@ class _HomeState extends State<Home> {
     section(t('privacy')),
     Card(child:SwitchListTile(title:Text(t('sponsorSetting')),subtitle:Text(t('sponsorSettingInfo')),value:c.preferences.sponsorsEnabled,onChanged:(value)=>perform(()=>c.updatePreferences(c.preferences.copyWith(sponsorsEnabled:value))))),
     Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [const Icon(Icons.lock_outline), const SizedBox(width: 10), Expanded(child: Text(widget.cloud == null ? t('localMode') : t('cloudAccount'), style: Theme.of(context).textTheme.titleMedium))]),
+      Row(children: [const Icon(Icons.lock_outline), const SizedBox(width: 10), Expanded(child: Text(c.store.accountKey == null ? t('localMode') : widget.cloud == null ? t('offlineAccount') : t('cloudAccount'), style: Theme.of(context).textTheme.titleMedium))]),
       const SizedBox(height: 12),
       Text(t('privacyInfo')),
       const SizedBox(height: 8),
@@ -277,6 +284,8 @@ class _HomeState extends State<Home> {
     BackupPanel(controller: c, t: t),
     const SizedBox(height: 12),
     PersonalCloudPanel(controller: c, t: t, connection: widget.cloud, sync: widget.sync, onSwitch: widget.onSwitchVault),
+    const SizedBox(height:12),
+    OfflineVaultPanel(controller:c,t:t,connection:widget.cloud,onSwitchOffline:widget.onSwitchOffline,onLocal:widget.onSwitchVault==null?null:()=>widget.onSwitchVault!(null)),
   ]);
 }
 
@@ -301,7 +310,7 @@ class _TaskEditorState extends State<TaskEditor> {
   late Priority priority = seed?.priority ?? Priority.normal;
   late int startMinutes = seed?.startMinutes ?? widget.minute ?? -1;
   late int durationMinutes = seed?.durationMinutes ?? 30;
-  late int reminderMinutes = seed?.reminderMinutes ?? -1;
+  late Set<int> reminderOffsets = {...?seed?.reminderOffsets};
   late Recurrence recurrence = seed?.recurrence ?? Recurrence.none;
   late int monthlyDay = seed?.monthlyDay ?? 0;
   late List<ChecklistItem> subtasks = [...?seed?.subtasks];
@@ -355,11 +364,15 @@ class _TaskEditorState extends State<TaskEditor> {
         items: ({5,10,15,20,30,45,60,90,120,180,durationMinutes}.toList()..sort()).map((v) => DropdownMenuItem(value: v, child: Text('$v ${t('minutes')}'))).toList(),
         onChanged: (v) { if (v != null) setState(() => durationMinutes = v); },
       ),
-      DropdownButtonFormField<int>(
-        initialValue: reminderMinutes, decoration: InputDecoration(labelText: t('inAppReminder')),
-        items: [-1,0,5,15,30,60].map((v) => DropdownMenuItem(value: v, child: Text(v < 0 ? t('none') : '$v ${t('minutes')}'))).toList(),
-        onChanged: (v) { if (v != null) setState(() => reminderMinutes = v); },
-      ),
+      if(startMinutes>=0)...[
+        const SizedBox(height:12),
+        Align(alignment:Alignment.centerLeft,child:Text(t('reminderSelect'))),
+        Wrap(spacing:6,runSpacing:4,children:({0,5,10,15,30,60,120,1440,10080,...reminderOffsets}.toList()..sort()).map((v)=>FilterChip(
+          label:Text(v==0?t('atStart'):'$v ${t('minutes')}'),selected:reminderOffsets.contains(v),
+          onSelected:reminderOffsets.contains(v)||reminderOffsets.length<5?(selected)=>setState((){if(selected){reminderOffsets.add(v);}else{reminderOffsets.remove(v);}}):null,
+        )).toList()),
+        Align(alignment:Alignment.centerLeft,child:Text(t('foregroundReminderInfo'),style:Theme.of(context).textTheme.bodySmall)),
+      ],
       DropdownButtonFormField<Recurrence>(
         initialValue: recurrence, decoration: InputDecoration(labelText: t('recurrence')),
         items: Recurrence.values.map((v) => DropdownMenuItem(value: v, child: Text(t(v.name)))).toList(),
@@ -395,7 +408,8 @@ class _TaskEditorState extends State<TaskEditor> {
       FilledButton(onPressed: () {
         if (!keyForm.currentState!.validate()) return;
         final task = seed ?? PlannerTask(id: newId(), workspace: widget.workspace, title: '', day: dayKey(date));
-        Navigator.pop(context, task.copyWith(title: title.text.trim(), notes: notes.text.trim(), day: dayKey(date), priority: priority, startMinutes: startMinutes, durationMinutes: durationMinutes, reminderMinutes: reminderMinutes, recurrence: recurrence, monthlyDay: recurrence == Recurrence.monthly ? (monthlyDay == 0 ? date.day : monthlyDay) : 0, subtasks: subtasks, urgent: urgent, important: important, projectId: projectId));
+        final offsets=startMinutes<0?<int>[]:(reminderOffsets.toList()..sort());
+        Navigator.pop(context, task.copyWith(title: title.text.trim(), notes: notes.text.trim(), day: dayKey(date), priority: priority, startMinutes: startMinutes, durationMinutes: durationMinutes, reminderMinutes: offsets.isEmpty?-1:offsets.first, additionalReminders: offsets.skip(1).toList(), recurrence: recurrence, monthlyDay: recurrence == Recurrence.monthly ? (monthlyDay == 0 ? date.day : monthlyDay) : 0, subtasks: subtasks, urgent: urgent, important: important, projectId: projectId));
       }, child: Text(t('save'))),
     ],
   );

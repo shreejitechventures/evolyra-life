@@ -16,6 +16,12 @@ Future<Database> openLocalDatabase({String? accountStorageKey}) async {
     throw ArgumentError('Invalid account vault key.');
   }
   final name = accountStorageKey == null ? 'evolyra-life-v1' : 'evolyra-life-account-$accountStorageKey-v1';
+  return _openNamedDatabase(name);
+}
+
+Future<Database> openVaultRegistryDatabase()=>_openNamedDatabase('evolyra-life-offline-access-v1');
+
+Future<Database> _openNamedDatabase(String name) async {
   if (kIsWeb) return databaseFactoryWeb.openDatabase(name);
   final directory = await getApplicationSupportDirectory();
   await directory.create(recursive: true);

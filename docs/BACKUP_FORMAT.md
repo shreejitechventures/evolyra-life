@@ -11,7 +11,7 @@ Version 1 container:
 - Backup import rejects invalid versions/parameters, malformed sizes, wrong passwords and authentication failures; content validation and transactional restore happen separately before changing any planner records.
 - Input passphrase minimum 12 characters. Strong longer passphrases are recommended; the app does not store a recovery key. Password-derived backups can be attacked offline if a weak password is chosen. OS-protected local storage and provider sign-in require separate platform verification.
 
-## Portable planner snapshot (schema 2)
+## Portable planner snapshot (schema 3)
 - The settings interface exports all tasks and planner records in all local workspaces, encrypted before any file picker writes bytes. No identity, passphrase, access token or developer-held key is embedded.
 - Import validates schema, dates, record sizes, IDs, workspace and top-priority limits before a transactional add-only import. Existing record IDs with identical content are skipped; existing IDs with different content or invalid merged data abort the import. Neither overwrite nor deletion is implicit.
 - Preferences remain device-local. Schema 2 contains task and planner entries including vision attachments, goals, journal, habits, projects, finance and focus records. Schema 1 task-only snapshots are accepted for backward compatibility.
@@ -22,3 +22,5 @@ Version 1 container:
 References:
 - https://pub.dev/documentation/cryptography/latest/
 - https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+
+Schema 3 adds up to four optional distinct `additionalReminders` minute offsets alongside the original `reminderMinutes` for a total of five. Schema 1 and 2 imports remain supported; older builds may reject schema 3 and must be updated before sharing backups. Reminders are foreground indicators only at this stage, not OS notifications.

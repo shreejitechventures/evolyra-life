@@ -26,23 +26,27 @@ class _BootstrapState extends State<Bootstrap> {
   SyncSession? sync;
   bool switching=false;
 
-  Future<void> switchVault(CloudConnection? next) async {
+  Future<void> switchVault(CloudConnection? next) => switchTo(next:next);
+  Future<void> switchOfflineVault(OfflineVault vault)=>switchTo(offline:vault);
+
+  Future<void> switchTo({CloudConnection? next,OfflineVault? offline}) async {
     if(switching)throw StateError('Vault switch already in progress.');
     switching=true;
     PlannerController? created;
     try{
-      created=await open(next);
-      if(!mounted){await created.store.close();created.dispose();await next?.disconnect();return;}
+      final key=offline?.key??(next==null?null:await accountStorageKey(next.identity));
       final previous=active;
+      if(previous==null||previous.store.accountKey!=key)created=await openKey(key);
+      if(!mounted){if(created!=null){await created.store.close();created.dispose();}await next?.disconnect();return;}
       final oldCloud=cloud,oldSync=sync;
       await oldSync?.close();
       await oldCloud?.disconnect();
-      if(!mounted){await created.store.close();created.dispose();await next?.disconnect();return;}
-      final newController=created;
+      if(!mounted){if(created!=null){await created.store.close();created.dispose();}await next?.disconnect();return;}
+      final newController=created??previous!;
       final newSync=next==null?null:SyncSession(SyncEngine(newController,next.transport));
       setState((){active=newController;cloud=next;sync=newSync;});
       created=null;
-      if(previous!=null)WidgetsBinding.instance.addPostFrameCallback((_)async{await previous.store.close();previous.dispose();});
+      if(previous!=null&&!identical(previous,newController))WidgetsBinding.instance.addPostFrameCallback((_)async{await previous.store.close();previous.dispose();});
     }catch(_){
       if(created!=null){await created.store.close();created.dispose();}
       await next?.disconnect();
@@ -50,8 +54,8 @@ class _BootstrapState extends State<Bootstrap> {
     }finally{switching=false;}
   }
 
-  Future<PlannerController> open([CloudConnection? next]) async {
-    final key=next==null?null:await accountStorageKey(next.identity);
+  Future<PlannerController> open()=>openKey(null);
+  Future<PlannerController> openKey(String? key) async {
     final controller=PlannerController(PlannerStore(await openLocalDatabase(accountStorageKey:key),accountKey:key));
     try {
       await controller.load();
@@ -76,7 +80,7 @@ class _BootstrapState extends State<Bootstrap> {
     builder: (context, snapshot) {
       if(snapshot.hasData){
         active??=snapshot.data!;
-        return EvolyraApp(key:ValueKey(active!.store.accountKey??'local'),controller:active!,cloud:cloud,sync:sync,onSwitchVault:switchVault);
+        return EvolyraApp(key:ValueKey(active!.store.accountKey??'local'),controller:active!,cloud:cloud,sync:sync,onSwitchVault:switchVault,onSwitchOffline:switchOfflineVault);
       }
       return MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -100,11 +104,12 @@ class _BootstrapState extends State<Bootstrap> {
 }
 
 class EvolyraApp extends StatelessWidget {
-  const EvolyraApp({super.key, required this.controller,this.cloud,this.sync,this.onSwitchVault});
+  const EvolyraApp({super.key, required this.controller,this.cloud,this.sync,this.onSwitchVault,this.onSwitchOffline});
   final PlannerController controller;
   final CloudConnection? cloud;
   final SyncSession? sync;
   final Future<void> Function(CloudConnection?)? onSwitchVault;
+  final Future<void> Function(OfflineVault)? onSwitchOffline;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -125,7 +130,7 @@ class EvolyraApp extends StatelessWidget {
           visualDensity: VisualDensity.standard,
         ),
         darkTheme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff81d5ae), brightness: Brightness.dark), useMaterial3: true),
-        home: Home(controller: controller,cloud:cloud,sync:sync,onSwitchVault:onSwitchVault),
+        home: Home(controller: controller,cloud:cloud,sync:sync,onSwitchVault:onSwitchVault,onSwitchOffline:onSwitchOffline),
       );
     },
   );

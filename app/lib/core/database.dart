@@ -189,5 +189,22 @@ class PlannerStore {
     return additions.length;
   });
 
+  /// Only reviewed title/date/time fields may be applied from a calendar.
+  /// Abort if the record changed (including via cloud sync) during review.
+  Future<void> applyCalendarReview(Workspace workspace,PlannerTask? expected,PlannerTask updated) => db.transaction((txn) async{
+    final rawPrefs=await _preferences.record('local').get(txn);
+    final prefs=rawPrefs==null?const Preferences():Preferences.fromMap(rawPrefs);
+    if(prefs.workspace!=workspace||updated.workspace!=workspace||updated.done||
+        (expected==null&&!updated.id.startsWith('gcal-'))||
+        (expected!=null&&(expected.workspace!=workspace||expected.id!=updated.id)))throw StateError('Calendar workspace changed.');
+    final permitted=expected==null?PlannerTask(id:updated.id,workspace:workspace,title:updated.title,day:updated.day,startMinutes:updated.startMinutes,durationMinutes:updated.durationMinutes):expected.copyWith(title:updated.title,day:updated.day,startMinutes:updated.startMinutes,durationMinutes:updated.durationMinutes,reminderMinutes:updated.startMinutes<0?-1:expected.reminderMinutes,additionalReminders:updated.startMinutes<0?const []:expected.additionalReminders);
+    if(jsonEncode(permitted.toMap())!=jsonEncode(updated.toMap()))throw StateError('Calendar review contains unapproved changes.');
+    final current=await _tasks.record(updated.id).get(txn);
+    if(expected==null?current!=null:current==null||jsonEncode(PlannerTask.fromMap(current).toMap())!=jsonEncode(expected.toMap()))throw StateError('Task changed. Review again.');
+    final all=(await _tasks.find(txn)).map((r)=>PlannerTask.fromMap(r.value)).where((t)=>t.id!=updated.id).toList();
+    PlannerSnapshot.validateTasks([...all,updated]);
+    await _tasks.record(updated.id).put(txn,updated.toMap());
+  });
+
   Future<void> close() => db.close();
 }

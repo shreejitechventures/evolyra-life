@@ -175,6 +175,13 @@ class PlannerController extends ChangeNotifier {
     return count;
   }
 
+  Future<void> applyCalendarReview(Workspace workspace,PlannerTask? expected,PlannerTask updated) async {
+    if(preferences.workspace!=workspace)throw StateError('Workspace changed.');
+    await store.applyCalendarReview(workspace,expected,updated);
+    _tasks=await store.readTasks();
+    notifyListeners();
+  }
+
   Future<void> removeTask(PlannerTask task) async {
     _verifyWorkspace(task);
     await store.deleteTask(task.id);

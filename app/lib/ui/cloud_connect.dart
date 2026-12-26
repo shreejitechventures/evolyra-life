@@ -6,6 +6,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import '../core/cloud_backup.dart';
+import '../core/google_calendar.dart';
 import '../core/oauth_client.dart';
 import '../core/desktop_oauth_stub.dart'
   if (dart.library.io) '../core/desktop_oauth_io.dart' as desktop;
@@ -16,9 +17,10 @@ import 'google_button_stub.dart'
 import 'strings.dart';
 
 class CloudConnection {
-  CloudConnection(this.transport,{this.providerSignOut});
+  CloudConnection(this.transport,{this.providerSignOut,this.authorizeCalendar});
   final CloudBackupClient transport;
   final Future<void> Function()? providerSignOut;
+  final Future<String> Function(AuthCancellation)? authorizeCalendar;
   CloudIdentity get identity=>transport.identity;
   Future<void> disconnect() async {
     transport.close();
@@ -84,7 +86,18 @@ class _CloudConnectScreenState extends State<CloudConnectScreen>{
       if(expected!=null){try{await GoogleSignIn.instance.signOut();}catch(_){}}
       return;
     }
-    Navigator.pop(context,CloudConnection(transport,providerSignOut:expected==null?null:()=>GoogleSignIn.instance.signOut()));
+    Future<String> calendarAuthorization(AuthCancellation c) async{
+      if(expected!=null){
+        final authorization=await expected.authorizationClient.authorizeScopes(GoogleCalendarClient.scopes);
+        c.check();return authorization.accessToken;
+      }
+      final authClient=http.Client();
+      try{return await desktop.authorizeDesktopGoogle(OAuthConfiguration.googleDesktop,
+        (uri)=>launchUrl(uri,mode:LaunchMode.externalApplication),c,authClient,calendar:true);}
+      finally{authClient.close();}
+    }
+    Navigator.pop(context,CloudConnection(transport,providerSignOut:expected==null?null:()=>GoogleSignIn.instance.signOut(),
+      authorizeCalendar:provider==CloudProvider.googleDrive?calendarAuthorization:null));
   }
 
   Future<void> startGoogle() async {

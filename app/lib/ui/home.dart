@@ -87,7 +87,7 @@ class _HomeState extends State<Home> {
     final content = switch (page) {
       0 => today(),
       1 => allTasks(),
-      2 => PlannerCalendar(controller: c, t: t, add: (date, minute) => edit(null, date, minute), edit: (task) => edit(task), move: (task, date, minute) => perform(() => c.saveTask(task.copyWith(day: dayKey(date), startMinutes: minute)))),
+      2 => PlannerCalendar(controller: c, t: t, cloud:widget.cloud, add: (date, minute) => edit(null, date, minute), edit: (task) => edit(task), move: (task, date, minute) => perform(() => c.saveTask(task.copyWith(day: dayKey(date), startMinutes: minute)))),
       3 => PlannerTools(controller: c, t: t),
       _ => settings(),
     };

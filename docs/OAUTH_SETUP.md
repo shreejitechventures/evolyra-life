@@ -25,3 +25,6 @@ After generating wrappers and icons, supply only the appropriate public IDs for 
 - https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code
 - https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow
 - https://learn.microsoft.com/en-us/graph/onedrive-sharepoint-appfolder
+
+## Separate Google Calendar authorization
+Enable Calendar API in the same Google Cloud project and add `https://www.googleapis.com/auth/calendar.app.created` to the consent screen. Calendar is authorized only after an already verified Google Drive account connection, with separate in-app confirmation; the returned token identity must match. Calendar uses only app-created dedicated secondary calendars. Windows requests the calendar scope separately over the existing desktop PKCE flow. Google provider verification and physical-device/live account testing are still required.

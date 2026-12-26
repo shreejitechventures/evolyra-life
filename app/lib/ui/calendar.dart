@@ -3,14 +3,17 @@ import '../core/controller.dart';
 import '../core/models.dart';
 import 'strings.dart';
 import 'calendar_exchange_screen.dart';
+import 'cloud_connect.dart';
+import 'google_calendar_screen.dart';
 
 typedef AddScheduled = Future<void> Function(DateTime day, int minute);
 
 class PlannerCalendar extends StatefulWidget {
-  const PlannerCalendar({super.key, required this.controller, required this.t, required this.add, required this.edit, required this.move});
+  const PlannerCalendar({super.key, required this.controller, required this.t, required this.add, required this.edit, required this.move,this.cloud});
   final PlannerController controller;
   final Words t;
   final AddScheduled add;
+  final CloudConnection? cloud;
   final Future<void> Function(PlannerTask task) edit;
   final Future<void> Function(PlannerTask task, DateTime day, int minute) move;
 
@@ -51,6 +54,9 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
     final local = MaterialLocalizations.of(context);
     return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 100), children: [
       Row(children: [Expanded(child: Text(t('calendar'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold))), FilledButton.tonalIcon(onPressed: () => setState(() => day = DateTime.now()), icon: const Icon(Icons.today), label: Text(t('today')))]),
+      if(widget.cloud?.authorizeCalendar!=null)Align(alignment:Alignment.centerLeft,child:TextButton.icon(
+        onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GoogleCalendarScreen(controller:widget.controller,connection:widget.cloud!))),
+        icon:const Icon(Icons.cloud_sync_outlined),label:Text(t('gcalTitle')))),
       Align(alignment:Alignment.centerLeft,child:TextButton.icon(
         onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CalendarExchangeScreen(controller:widget.controller,day:day))),
         icon:const Icon(Icons.swap_horiz),label:Text(t('icsExchange')))),

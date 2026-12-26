@@ -28,6 +28,7 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
       'year' => DateTime(day.year + direction, day.month, 1),
       'month' => DateTime(day.year, day.month + direction, 1),
       'week' => offset(day, 7 * direction),
+      'threeDays' => offset(day, 3 * direction),
       _ => offset(day, direction),
     };
   });
@@ -50,7 +51,7 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
     return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 100), children: [
       Row(children: [Expanded(child: Text(t('calendar'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold))), FilledButton.tonalIcon(onPressed: () => setState(() => day = DateTime.now()), icon: const Icon(Icons.today), label: Text(t('today')))]),
       const SizedBox(height: 12),
-      Wrap(spacing: 6, children: ['day','week','month','year','timeline'].map((v) => ChoiceChip(label: Text(t(v)), selected: mode == v, onSelected: (_) => setState(() => mode = v))).toList()),
+      Wrap(spacing: 6, children: ['day','threeDays','week','month','year','timeline'].map((v) => ChoiceChip(label: Text(t(v)), selected: mode == v, onSelected: (_) => setState(() => mode = v))).toList()),
       const SizedBox(height: 10),
       Row(children: [
         IconButton(onPressed: () => shift(-1), icon: const Icon(Icons.chevron_left), tooltip: t('previous')),
@@ -59,11 +60,12 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
       ]),
       const SizedBox(height: 12),
       if (mode == 'week') week(),
+      if (mode == 'threeDays') week(count: 3),
       if (mode == 'month') month(),
       if (mode == 'year') year(),
       if (mode == 'day') daily(),
       if (mode == 'timeline') ...widget.controller.tasks.where((x) => x.day.compareTo(dayKey(day)) >= 0).take(100).map((task) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(task.day), taskCard(task)])),
-      if (mode == 'month' || mode == 'week') ...[
+      if (mode == 'month' || mode == 'week' || mode == 'threeDays') ...[
         const SizedBox(height: 20),
         Text(local.formatFullDate(day), style: Theme.of(context).textTheme.titleLarge),
         ...tasks(day).map(taskCard),
@@ -74,11 +76,12 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
     ]);
   }
 
-  Widget week() {
-    final monday = offset(day, 1 - day.weekday);
+  Widget week({int count = 7}) {
+    final monday = count == 7 ? offset(day, 1 - day.weekday) : day;
     return LayoutBuilder(builder: (context, box) {
-      final width = box.maxWidth >= 760 ? (box.maxWidth - 48) / 7 : (box.maxWidth - 8) / 2;
-      return Wrap(spacing: 8, runSpacing: 8, children: List.generate(7, (index) {
+      final columns = box.maxWidth >= 760 ? count : 2;
+      final width = (box.maxWidth - 8 * (columns - 1)) / columns;
+      return Wrap(spacing: 8, runSpacing: 8, children: List.generate(count, (index) {
         final date = offset(monday, index);
         final selected = dayKey(date) == dayKey(day);
         return SizedBox(width: width, child: DragTarget<PlannerTask>(

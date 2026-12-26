@@ -7,6 +7,25 @@ class Words {
   }
 
   static const _en = {
+    'quickCapture':'Quick capture',
+    'quickInfo':'Type a short English phrase with today, tomorrow, a date, repeat, or time. Review all interpreted details before saving.',
+    'quickInvalid':'Please enter a task title of 1–160 characters.',
+    'review':'Review',
+    'nextSeven':'Next 7 days',
+    'overdue':'Overdue',
+    'threeDays':'3 days',
+
+    'pdfPlanner':'PDF planner',
+    'yearlyPdf':'Hyperlinked yearly planner',
+    'yearlyPdfInfo':'Blank yearly, monthly and weekly pages with navigation links for printing or handwriting. Template headings are in English.',
+    'exportPdf':'Export PDF',
+    'personalPdf':'Export your task plan',
+    'personalPdfInfo':'Exports dates, task titles, times, durations and completion status from this workspace. Private notes are excluded. The PDF is not encrypted.',
+    'weeklyPdf':'Weekly PDF',
+    'monthlyPdf':'Monthly PDF',
+    'pdfLimit':'Too many tasks. Export a smaller date range (up to 300 tasks).',
+    'pdfSaved':'Check the selected folder or downloads for your PDF.',
+
     'newPage':'New page',
     'inkEmpty':'Start a page with your stylus, finger or mouse.',
     'inkInvalid':'This page could not be read. It will not be overwritten.',
@@ -50,6 +69,25 @@ class Words {
     'filterAll':'All', 'filterOpen':'Open', 'filterDone':'Done',
   };
   static const _gu = {
+    'quickCapture':'ઝડપી કાર્ય નોંધ',
+    'quickInfo':'આજ, કાલ, તારીખ, પુનરાવર્તન અથવા સમય માટે ટૂંકું અંગ્રેજી વાક્ય લખો. સાચવતાં પહેલાં વિગતો તપાસો.',
+    'quickInvalid':'કૃપા કરીને 1–160 અક્ષરોનું કાર્ય નામ દાખલ કરો.',
+    'review':'સમીક્ષા',
+    'nextSeven':'આગામી 7 દિવસ',
+    'overdue':'મુદત વીતી',
+    'threeDays':'3 દિવસ',
+
+    'pdfPlanner':'PDF પ્લાનર',
+    'yearlyPdf':'લિંકવાળો વાર્ષિક પ્લાનર',
+    'yearlyPdfInfo':'પ્રિન્ટ અને હસ્તલેખન માટે લિંકવાળા ખાલી વાર્ષિક, માસિક અને સાપ્તાહિક પાનાં. શીર્ષકો અંગ્રેજીમાં છે.',
+    'exportPdf':'PDF નિકાસ',
+    'personalPdf':'તમારા કાર્ય આયોજનની નિકાસ',
+    'personalPdfInfo':'આ કાર્યક્ષેત્રની તારીખો, કાર્યના નામ, સમય, અવધિ અને સ્થિતિ નિકાસ કરો. ખાનગી નોંધો સામેલ નથી. PDF એન્ક્રિપ્ટેડ નથી.',
+    'weeklyPdf':'સાપ્તાહિક PDF',
+    'monthlyPdf':'માસિક PDF',
+    'pdfLimit':'વધુ કાર્યો છે. નાની સમયમર્યાદા પસંદ કરો (300 સુધી).',
+    'pdfSaved':'પસંદ કરેલા ફોલ્ડર અથવા ડાઉનલોડમાં PDF તપાસો.',
+
     'newPage':'નવું પાનું',
     'inkEmpty':'સ્ટાઇલસ, આંગળી અથવા માઉસથી પાનું શરૂ કરો.',
     'inkInvalid':'આ પાનું વાંચી શકાયું નથી. તે બદલાશે નહીં.',
@@ -93,6 +131,25 @@ class Words {
     'filterAll':'બધાં', 'filterOpen':'બાકી', 'filterDone':'પૂર્ણ',
   };
   static const _hi = {
+    'quickCapture':'त्वरित कार्य दर्ज करें',
+    'quickInfo':'आज, कल, तारीख, दोहराव या समय के लिए छोटा अंग्रेज़ी वाक्य लिखें। सहेजने से पहले विवरण जांचें।',
+    'quickInvalid':'कृपया 1–160 अक्षरों का कार्य शीर्षक दर्ज करें।',
+    'review':'समीक्षा',
+    'nextSeven':'अगले 7 दिन',
+    'overdue':'समय सीमा बीती',
+    'threeDays':'3 दिन',
+
+    'pdfPlanner':'PDF प्लानर',
+    'yearlyPdf':'लिंक वाला वार्षिक प्लानर',
+    'yearlyPdfInfo':'प्रिंट और हस्तलेखन के लिए लिंक वाले खाली वार्षिक, मासिक और साप्ताहिक पृष्ठ। शीर्षक अंग्रेज़ी में हैं।',
+    'exportPdf':'PDF निर्यात',
+    'personalPdf':'अपनी कार्य योजना निर्यात करें',
+    'personalPdfInfo':'इस कार्यक्षेत्र की तिथियां, कार्य शीर्षक, समय, अवधि और स्थिति निर्यात करें। निजी नोट शामिल नहीं हैं। PDF एन्क्रिप्टेड नहीं है।',
+    'weeklyPdf':'साप्ताहिक PDF',
+    'monthlyPdf':'मासिक PDF',
+    'pdfLimit':'बहुत अधिक कार्य हैं। छोटी समय अवधि चुनें (300 तक)।',
+    'pdfSaved':'चुने हुए फ़ोल्डर या डाउनलोड में PDF जांचें।',
+
     'newPage':'नया पृष्ठ',
     'inkEmpty':'स्टाइलस, उंगली या माउस से पृष्ठ शुरू करें।',
     'inkInvalid':'यह पृष्ठ नहीं पढ़ा जा सका। इसे नहीं बदला जाएगा।',

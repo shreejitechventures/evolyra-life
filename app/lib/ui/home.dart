@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/controller.dart';
 import '../core/models.dart';
 import '../core/entry.dart';
+import '../core/quick_capture.dart';
 import 'strings.dart';
 import 'calendar.dart';
 import 'planner_tools.dart';
@@ -18,6 +19,7 @@ class _HomeState extends State<Home> {
   int page = 0;
   int filter = 0;
   String search = '';
+  String projectFilter = '';
   PlannerController get c => widget.controller;
   Words get t => Words(c.preferences.language);
 
@@ -35,6 +37,19 @@ class _HomeState extends State<Home> {
       builder: (_) => TaskEditor(t: t, task: task, workspace: c.preferences.workspace, initialDate: initialDate, minute: minute, projects: c.entries(EntryKind.projects)),
     );
     if (result != null) await perform(() => c.saveTask(result));
+  }
+
+  Future<void> quickCapture() async {
+    final workspace = c.preferences.workspace;
+    final input = await showDialog<String>(context: context, builder: (_) => QuickCaptureDialog(t: t));
+    if (input == null || !mounted) return;
+    try {
+      final draft = parseQuickCapture(input, DateTime.now(), workspace);
+      final result = await showDialog<PlannerTask>(context: context, builder: (_) => TaskEditor(t: t, draft: draft, workspace: workspace, projects: c.entries(EntryKind.projects)));
+      if (result != null) await perform(() => c.saveTask(result));
+    } on FormatException {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('quickInvalid'))));
+    }
   }
 
   Future<void> askDelete(PlannerTask task) async {
@@ -75,13 +90,13 @@ class _HomeState extends State<Home> {
               tooltip: '${t('workspace')}: ${t(c.preferences.workspace.name)}',
               initialValue: c.preferences.workspace,
               icon: const Icon(Icons.workspaces_outline),
-              onSelected: (workspace) => perform(() => c.updatePreferences(c.preferences.copyWith(workspace: workspace))),
+              onSelected: (workspace) { setState(() => projectFilter = ''); perform(() => c.updatePreferences(c.preferences.copyWith(workspace: workspace))); },
               itemBuilder: (_) => Workspace.values.map((w) => PopupMenuItem(value: w, child: Text(t(w.name)))).toList(),
             )
           else Padding(padding: const EdgeInsets.only(right: 8), child: DropdownButtonHideUnderline(child: DropdownButton<Workspace>(
             value: c.preferences.workspace,
             onChanged: (workspace) {
-              if (workspace != null) perform(() => c.updatePreferences(c.preferences.copyWith(workspace: workspace)));
+              if (workspace != null) { setState(() => projectFilter = ''); perform(() => c.updatePreferences(c.preferences.copyWith(workspace: workspace))); }
             },
             items: Workspace.values.map((w) => DropdownMenuItem(value: w, child: Text(t(w.name)))).toList(),
           ))),
@@ -138,6 +153,8 @@ class _HomeState extends State<Home> {
           LinearProgressIndicator(value: tasks.isEmpty ? 0 : done / tasks.length, color: const Color(0xff81d5ae), backgroundColor: Colors.white24, borderRadius: BorderRadius.circular(8)),
         ])),
       ),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(onPressed: quickCapture, icon: const Icon(Icons.bolt_outlined), label: Text(t('quickCapture'))),
       const SizedBox(height: 20),
       if (reminders.isNotEmpty) ...[
         section(t('reminders')),
@@ -170,16 +187,33 @@ class _HomeState extends State<Home> {
   ])));
 
   Widget allTasks() {
-    final tasks = c.tasks.where((task) => (filter == 0 || (filter == 1 && !task.done) || (filter == 2 && task.done)) && ('${task.title} ${task.notes}').toLowerCase().contains(search.toLowerCase())).toList();
+    final now = DateTime.now();
+    final today = dayKey(now);
+    final seven = dayKey(DateTime(now.year, now.month, now.day + 6));
+    final projects = c.entries(EntryKind.projects);
+    final selectedProject = projects.any((p) => p.id == projectFilter) ? projectFilter : '';
+    final tasks = c.tasks.where((task) {
+      final matches = switch (filter) {
+        1 => !task.done, 2 => task.done,
+        3 => !task.done && task.day.compareTo(today) >= 0 && task.day.compareTo(seven) <= 0,
+        4 => !task.done && task.day.compareTo(today) < 0,
+        5 => !task.done && task.priority != Priority.normal,
+        6 => !task.done && task.urgent && task.important,
+        _ => true,
+      };
+      return matches && (selectedProject.isEmpty || task.projectId == selectedProject) &&
+        ('${task.title} ${task.notes}').toLowerCase().contains(search.toLowerCase());
+    }).toList();
     return ListView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 110), children: [
       section(t('upcoming')),
       TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t('search')), onChanged: (value) => setState(() => search = value)),
       const SizedBox(height: 12),
-      Wrap(spacing: 8, children: List.generate(3, (i) => ChoiceChip(
-        label: Text([t('filterAll'), t('filterOpen'), t('filterDone')][i]),
+      Wrap(spacing: 8, runSpacing: 5, children: List.generate(7, (i) => ChoiceChip(
+        label: Text([t('filterAll'), t('filterOpen'), t('filterDone'), t('nextSeven'), t('overdue'), t('high'), t('doNow')][i]),
         selected: filter == i,
         onSelected: (_) => setState(() => filter = i),
       ))),
+      if (projects.isNotEmpty) DropdownButtonFormField<String>(initialValue: selectedProject, isExpanded: true, decoration: InputDecoration(labelText: t('projects')), items: [DropdownMenuItem(value: '', child: Text(t('filterAll'))), ...projects.map((p) => DropdownMenuItem(value: p.id, child: Text(p.title, overflow: TextOverflow.ellipsis)))], onChanged: (v) => setState(() => projectFilter = v ?? '')),
       const SizedBox(height: 12),
       if (tasks.isEmpty) emptyState(),
       ...tasks.map(taskTile),
@@ -236,10 +270,10 @@ class _HomeState extends State<Home> {
 }
 
 class TaskEditor extends StatefulWidget {
-  const TaskEditor({super.key, required this.t, required this.workspace, this.task, this.initialDate, this.minute, this.projects = const []});
+  const TaskEditor({super.key, required this.t, required this.workspace, this.task, this.draft, this.initialDate, this.minute, this.projects = const []});
   final Words t;
   final Workspace workspace;
-  final PlannerTask? task;
+  final PlannerTask? task, draft;
   final DateTime? initialDate;
   final int? minute;
   final List<PlannerEntry> projects;
@@ -249,19 +283,21 @@ class TaskEditor extends StatefulWidget {
 
 class _TaskEditorState extends State<TaskEditor> {
   final keyForm = GlobalKey<FormState>();
-  late final title = TextEditingController(text: widget.task?.title ?? '');
-  late final notes = TextEditingController(text: widget.task?.notes ?? '');
-  late DateTime date = DateTime.tryParse(widget.task?.day ?? '') ?? widget.initialDate ?? DateTime.now();
-  late Priority priority = widget.task?.priority ?? Priority.normal;
-  late int startMinutes = widget.task?.startMinutes ?? widget.minute ?? -1;
-  late int durationMinutes = widget.task?.durationMinutes ?? 30;
-  late int reminderMinutes = widget.task?.reminderMinutes ?? -1;
-  late Recurrence recurrence = widget.task?.recurrence ?? Recurrence.none;
-  late List<ChecklistItem> subtasks = [...?widget.task?.subtasks];
+  PlannerTask? get seed => widget.task ?? widget.draft;
+  late final title = TextEditingController(text: seed?.title ?? '');
+  late final notes = TextEditingController(text: seed?.notes ?? '');
+  late DateTime date = DateTime.tryParse(seed?.day ?? '') ?? widget.initialDate ?? DateTime.now();
+  late Priority priority = seed?.priority ?? Priority.normal;
+  late int startMinutes = seed?.startMinutes ?? widget.minute ?? -1;
+  late int durationMinutes = seed?.durationMinutes ?? 30;
+  late int reminderMinutes = seed?.reminderMinutes ?? -1;
+  late Recurrence recurrence = seed?.recurrence ?? Recurrence.none;
+  late int monthlyDay = seed?.monthlyDay ?? 0;
+  late List<ChecklistItem> subtasks = [...?seed?.subtasks];
   final checklistInput = TextEditingController();
-  late bool urgent = widget.task?.urgent ?? false;
-  late bool important = widget.task?.important ?? false;
-  late String projectId = widget.task?.projectId ?? '';
+  late bool urgent = seed?.urgent ?? false;
+  late bool important = seed?.important ?? false;
+  late String projectId = seed?.projectId ?? '';
   void addSubtask() {
     final value = checklistInput.text.trim();
     if (value.isEmpty) return;
@@ -289,7 +325,7 @@ class _TaskEditorState extends State<TaskEditor> {
         label: Text(MaterialLocalizations.of(context).formatMediumDate(date)),
         onPressed: () async {
           final chosen = await showDatePicker(context: context, initialDate: date, firstDate: DateTime(2000), lastDate: DateTime(2100));
-          if (chosen != null && mounted) setState(() => date = chosen);
+          if (chosen != null && mounted) setState(() { date = chosen; monthlyDay = chosen.day; });
         },
       ),
       Row(children: [
@@ -305,7 +341,7 @@ class _TaskEditorState extends State<TaskEditor> {
       ]),
       DropdownButtonFormField<int>(
         initialValue: durationMinutes, decoration: InputDecoration(labelText: t('duration')),
-        items: [15,30,45,60,90,120,180].map((v) => DropdownMenuItem(value: v, child: Text('$v ${t('minutes')}'))).toList(),
+        items: ({5,10,15,20,30,45,60,90,120,180,durationMinutes}.toList()..sort()).map((v) => DropdownMenuItem(value: v, child: Text('$v ${t('minutes')}'))).toList(),
         onChanged: (v) { if (v != null) setState(() => durationMinutes = v); },
       ),
       DropdownButtonFormField<int>(
@@ -316,7 +352,7 @@ class _TaskEditorState extends State<TaskEditor> {
       DropdownButtonFormField<Recurrence>(
         initialValue: recurrence, decoration: InputDecoration(labelText: t('recurrence')),
         items: Recurrence.values.map((v) => DropdownMenuItem(value: v, child: Text(t(v.name)))).toList(),
-        onChanged: (v) { if (v != null) setState(() => recurrence = v); },
+        onChanged: (v) { if (v != null) setState(() { recurrence = v; if (v == Recurrence.monthly && monthlyDay == 0) monthlyDay = date.day; }); },
       ),
       DropdownButtonFormField<Priority>(
         initialValue: priority,
@@ -347,9 +383,30 @@ class _TaskEditorState extends State<TaskEditor> {
       TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
       FilledButton(onPressed: () {
         if (!keyForm.currentState!.validate()) return;
-        final task = widget.task ?? PlannerTask(id: newId(), workspace: widget.workspace, title: '', day: dayKey(date));
-        Navigator.pop(context, task.copyWith(title: title.text.trim(), notes: notes.text.trim(), day: dayKey(date), priority: priority, startMinutes: startMinutes, durationMinutes: durationMinutes, reminderMinutes: reminderMinutes, recurrence: recurrence, subtasks: subtasks, urgent: urgent, important: important, projectId: projectId));
+        final task = seed ?? PlannerTask(id: newId(), workspace: widget.workspace, title: '', day: dayKey(date));
+        Navigator.pop(context, task.copyWith(title: title.text.trim(), notes: notes.text.trim(), day: dayKey(date), priority: priority, startMinutes: startMinutes, durationMinutes: durationMinutes, reminderMinutes: reminderMinutes, recurrence: recurrence, monthlyDay: recurrence == Recurrence.monthly ? (monthlyDay == 0 ? date.day : monthlyDay) : 0, subtasks: subtasks, urgent: urgent, important: important, projectId: projectId));
       }, child: Text(t('save'))),
     ],
+  );
+}
+
+class QuickCaptureDialog extends StatefulWidget {
+  const QuickCaptureDialog({super.key,required this.t});
+  final Words t;
+  @override
+  State<QuickCaptureDialog> createState()=>_QuickCaptureDialogState();
+}
+class _QuickCaptureDialogState extends State<QuickCaptureDialog> {
+  final input=TextEditingController();
+  @override
+  void dispose(){input.dispose();super.dispose();}
+  @override
+  Widget build(BuildContext context)=>AlertDialog(
+    title:Text(widget.t('quickCapture')),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      Text(widget.t('quickInfo')),const SizedBox(height:10),
+      TextField(controller:input,autofocus:true,maxLength:300,maxLines:2,decoration:const InputDecoration(hintText:'Pay bill every 5th at 10am'),onChanged:(_)=>setState((){})),
+    ])),
+    actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(widget.t('cancel'))),
+      FilledButton(onPressed:input.text.trim().isEmpty?null:()=>Navigator.pop(context,input.text),child:Text(widget.t('review')))],
   );
 }

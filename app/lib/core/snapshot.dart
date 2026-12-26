@@ -28,7 +28,7 @@ class PlannerSnapshot {
         task.title.length > 160 || task.notes.length > 2000 || !_validDay(task.day) ||
         task.startMinutes < -1 || task.startMinutes > 1439 ||
         task.durationMinutes < 1 || task.durationMinutes > 1440 ||
-        task.reminderMinutes < -1 || task.reminderMinutes > 10080 ||
+        task.reminderMinutes < -1 || task.reminderMinutes > 10080 || task.monthlyDay < 0 || task.monthlyDay > 31 ||
         task.seriesId.length > 128 || task.projectId.length > 128 || task.subtasks.length > 500 ||
         (task.completedAt.isNotEmpty && DateTime.tryParse(task.completedAt) == null)) {
       throw const FormatException('Invalid task data.');
@@ -68,7 +68,7 @@ class PlannerSnapshot {
       for (final value in list) {
         if (value is! Map) throw const FormatException('Invalid record.');
         final map = Map<String,Object?>.from(value);
-        for (final key in ['startMinutes','durationMinutes','reminderMinutes']) {
+        for (final key in ['startMinutes','durationMinutes','reminderMinutes','monthlyDay']) {
           if (map[key] != null && map[key] is! int) throw const FormatException('Invalid integer field.');
         }
         final task = PlannerTask.fromMap(map);

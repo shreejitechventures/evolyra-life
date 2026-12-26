@@ -6,7 +6,7 @@
 
 An open-source, offline-first personal and business planner by **Shreeji Tech Ventures**. Core features will be free with respectful advertising and optional sponsorships.
 
-**Project status:** Phase 02 — Flutter foundation under development. Verified releases will be published after build and acceptance gates.
+**Project status:** Development builds exist for Android, Windows and web; the draft development branch is implementing the remaining planner modules and verified account-owned synchronization. Public releases will follow acceptance gates.
 
 ## Product
 

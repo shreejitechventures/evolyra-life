@@ -6,7 +6,7 @@ enum Priority { normal, high, top }
 
 enum Recurrence { none, daily, weekdays, weekly, monthly }
 
-DateTime? nextOccurrence(DateTime day, Recurrence recurrence) {
+DateTime? nextOccurrence(DateTime day, Recurrence recurrence, {int monthlyDay = 0}) {
   final local = DateTime(day.year, day.month, day.day);
   DateTime addDays(int days) => DateTime(local.year, local.month, local.day + days);
   switch (recurrence) {
@@ -21,7 +21,7 @@ DateTime? nextOccurrence(DateTime day, Recurrence recurrence) {
       return next;
     case Recurrence.monthly:
       final maxDay = DateTime(local.year, local.month + 2, 0).day;
-      return DateTime(local.year, local.month + 1, min(local.day, maxDay));
+      return DateTime(local.year, local.month + 1, min(monthlyDay > 0 ? monthlyDay : local.day, maxDay));
   }
 }
 
@@ -56,6 +56,7 @@ class PlannerTask {
     this.durationMinutes = 30,
     this.reminderMinutes = -1,
     this.recurrence = Recurrence.none,
+    this.monthlyDay = 0,
     this.seriesId = '',
     this.subtasks = const [],
     this.projectId = '',
@@ -74,6 +75,7 @@ class PlannerTask {
   final Priority priority;
   final int startMinutes, durationMinutes, reminderMinutes;
   final Recurrence recurrence;
+  final int monthlyDay;
   final String seriesId, projectId, completedAt;
   final List<ChecklistItem> subtasks;
   final bool urgent, important;
@@ -87,7 +89,7 @@ class PlannerTask {
     bool? done,
     Priority? priority,
     int? startMinutes, int? durationMinutes, int? reminderMinutes,
-    Recurrence? recurrence, String? seriesId, String? projectId, String? completedAt,
+    Recurrence? recurrence, int? monthlyDay, String? seriesId, String? projectId, String? completedAt,
     List<ChecklistItem>? subtasks, bool? urgent, bool? important,
   }) => PlannerTask(
     id: id ?? this.id,
@@ -101,6 +103,7 @@ class PlannerTask {
     durationMinutes: durationMinutes ?? this.durationMinutes,
     reminderMinutes: reminderMinutes ?? this.reminderMinutes,
     recurrence: recurrence ?? this.recurrence,
+    monthlyDay: monthlyDay ?? this.monthlyDay,
     seriesId: seriesId ?? this.seriesId,
     subtasks: subtasks ?? this.subtasks,
     projectId: projectId ?? this.projectId,
@@ -112,7 +115,7 @@ class PlannerTask {
     'id': id, 'workspace': workspace.name, 'title': title,
     'day': day, 'notes': notes, 'done': done, 'priority': priority.name,
     'startMinutes': startMinutes, 'durationMinutes': durationMinutes,
-    'reminderMinutes': reminderMinutes, 'recurrence': recurrence.name,
+    'reminderMinutes': reminderMinutes, 'recurrence': recurrence.name, 'monthlyDay': monthlyDay,
     'seriesId': seriesId, 'subtasks': subtasks.map((s) => s.toMap()).toList(),
     'projectId': projectId, 'urgent': urgent, 'important': important, 'completedAt': completedAt,
   };
@@ -128,6 +131,7 @@ class PlannerTask {
     startMinutes: (map['startMinutes'] as num?)?.toInt() ?? -1,
     durationMinutes: (map['durationMinutes'] as num?)?.toInt() ?? 30,
     reminderMinutes: (map['reminderMinutes'] as num?)?.toInt() ?? -1,
+    monthlyDay: (map['monthlyDay'] as num?)?.toInt() ?? 0,
     recurrence: Recurrence.values.byName(map['recurrence'] as String? ?? 'none'),
     seriesId: map['seriesId'] as String? ?? '',
     subtasks: (map['subtasks'] as List? ?? []).map((s) => ChecklistItem.fromMap(Map<String,Object?>.from(s as Map))).toList(),

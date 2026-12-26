@@ -9,6 +9,7 @@ import '../core/models.dart';
 import 'strings.dart';
 import 'execution_tools.dart';
 import 'notebook.dart';
+import 'pdf_export.dart';
 
 IconData entryIcon(EntryKind kind) => switch (kind) {
   EntryKind.goals => Icons.track_changes_rounded,
@@ -51,6 +52,7 @@ class PlannerTools extends StatelessWidget {
       Text(t('tools'), style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
       const SizedBox(height: 16),
       Wrap(spacing: 8, runSpacing: 8, children: [
+        FilledButton.tonalIcon(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PdfExportScreen(controller: controller))), icon: const Icon(Icons.picture_as_pdf_outlined), label: Text(t('pdfPlanner'))),
         FilledButton.tonalIcon(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FocusScreen(controller: controller))), icon: const Icon(Icons.timer_outlined), label: Text(t('focus'))),
         FilledButton.tonalIcon(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MatrixScreen(controller: controller))), icon: const Icon(Icons.grid_view), label: Text(t('matrix'))),
         FilledButton.tonalIcon(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AnalyticsScreen(controller: controller))), icon: const Icon(Icons.analytics_outlined), label: Text(t('analytics'))),

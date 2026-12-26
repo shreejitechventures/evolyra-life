@@ -127,14 +127,15 @@ class PlannerController extends ChangeNotifier {
     final changed = current.copyWith(done: done, completedAt: done ? DateTime.now().toUtc().toIso8601String() : '');
     final updates = <PlannerTask>[changed];
     if (done) {
-      final next = nextOccurrence(DateTime.parse(current.day), current.recurrence);
+      final anchor = current.monthlyDay > 0 ? current.monthlyDay : DateTime.parse(current.day).day;
+      final next = nextOccurrence(DateTime.parse(current.day), current.recurrence, monthlyDay: anchor);
       if (next != null) {
         final day = dayKey(next);
         final series = current.seriesId.isEmpty ? current.id : current.seriesId;
         final id = '$series-$day';
         if (!_tasks.any((t) => t.id == id)) {
           final tops = tasks.where((t) => t.day == day && t.priority == Priority.top).length;
-          updates.add(current.copyWith(id: id, day: day, seriesId: series, done: false,
+          updates.add(current.copyWith(id: id, day: day, seriesId: series, done: false, monthlyDay: current.recurrence == Recurrence.monthly ? anchor : 0,
               completedAt: '', priority: current.priority == Priority.top && tops >= 3 ? Priority.high : current.priority,
               subtasks: current.subtasks.map((s) => s.copyWith(done: false)).toList()));
         }

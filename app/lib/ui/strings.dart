@@ -7,6 +7,11 @@ class Words {
   }
 
   static const _en = {
+    'deviceReminders': "Device reminders",
+    'deviceReminderInfo': "Schedule up to 60 alerts for the next 30 days in this workspace. Alerts hide task details and may arrive late.",
+    'deviceReminderFailed': "Alerts unavailable. Check device settings.",
+    'deviceReminderScheduled': "Scheduled alerts",
+    'deviceReminderDenied': "Notification permission unavailable. Check your system settings.",
     'gcalTitle': "Google Calendar",
     'gcalConnect': "Authorize calendar separately",
     'gcalConsent': "Optional: use the currently verified Google account to access only app-created secondary calendars. Selected task titles, dates and times are sent to Google Calendar unencrypted. No notes, attachments or developer server. Review each transfer; you may disconnect at any time.",
@@ -27,7 +32,7 @@ class Words {
     'reminderSelect': "Up to 5 reminders before start",
     'atStart': "At start",
     'reminderDue': "Reminders due",
-    'foregroundReminderInfo': "Displayed in Today while the app is open. No background notification yet.",
+    'foregroundReminderInfo': "See reminders in Today. Supported devices can also show alerts when enabled in Settings.",
     'offlineAccess': "Offline access",
     'offlineAccount': "Offline account vault",
     'offlineEnable': "Enable / reset offline access",
@@ -201,6 +206,11 @@ class Words {
     'filterAll':'All', 'filterOpen':'Open', 'filterDone':'Done',
   };
   static const _gu = {
+    'deviceReminders': "ઉપકરણ પર રિમાઇન્ડર",
+    'deviceReminderInfo': "આ વર્કસ્પેસ માટે આવતા ૩૦ દિવસમાં ૬૦ સુધી સૂચનાઓ ગોઠવો. કાર્યની વિગતો દેખાશે નહીં. સૂચનાઓ મોડી આવી શકે છે.",
+    'deviceReminderFailed': "સૂચનાઓ ઉપલબ્ધ નથી. ઉપકરણ સેટિંગ તપાસો.",
+    'deviceReminderScheduled': "ગોઠવેલી સૂચનાઓ",
+    'deviceReminderDenied': "સૂચનાની પરવાનગી નથી. ઉપકરણ સેટિંગ તપાસો.",
     'gcalTitle': "Google Calendar",
     'gcalConnect': "કૅલેન્ડર માટે અલગ મંજૂરી આપો",
     'gcalConsent': "વૈકલ્પિક: ચકાસાયેલ Google એકાઉન્ટના માત્ર એપ દ્વારા બનાવેલા સેકન્ડરી કૅલેન્ડરનો ઍક્સેસ. પસંદ કરેલા કાર્યના નામ, તારીખ અને સમય Google Calendar ને એન્ક્રિપ્શન વગર મોકલાય છે. નોંધો, જોડાણો કે ડેવલપર સર્વર નથી. દરેક ટ્રાન્સફર તપાસો; ગમે ત્યારે ડિસ્કનેક્ટ કરો.",
@@ -221,7 +231,7 @@ class Words {
     'reminderSelect': "શરૂઆત પહેલાં ૫ સુધી રિમાઇન્ડર",
     'atStart': "શરૂઆત વખતે",
     'reminderDue': "બાકી રિમાઇન્ડર",
-    'foregroundReminderInfo': "એપ ખુલ્લી હોય ત્યારે Today માં દેખાય છે. હજી બૅકગ્રાઉન્ડ નોટિફિકેશન નથી.",
+    'foregroundReminderInfo': "આજના કાર્યોમાં રિમાઇન્ડર જુઓ. સમર્થિત ઉપકરણ પર સેટિંગમાં સૂચનાઓ ચાલુ કરો.",
     'offlineAccess': "ઑફલાઇન ઍક્સેસ",
     'offlineAccount': "ઑફલાઇન એકાઉન્ટ વૉલ્ટ",
     'offlineEnable': "ઑફલાઇન ઍક્સેસ ચાલુ / રીસેટ કરો",
@@ -395,6 +405,11 @@ class Words {
     'filterAll':'બધાં', 'filterOpen':'બાકી', 'filterDone':'પૂર્ણ',
   };
   static const _hi = {
+    'deviceReminders': "डिवाइस रिमाइंडर",
+    'deviceReminderInfo': "इस कार्यक्षेत्र में अगले 30 दिनों के लिए अधिकतम 60 सूचनाएँ। कार्य का विवरण छिपा रहेगा। सूचनाएँ देर से आ सकती हैं।",
+    'deviceReminderFailed': "सूचनाएँ उपलब्ध नहीं हैं। डिवाइस सेटिंग जाँचें।",
+    'deviceReminderScheduled': "निर्धारित सूचनाएँ",
+    'deviceReminderDenied': "सूचना की अनुमति नहीं है। डिवाइस सेटिंग जाँचें।",
     'gcalTitle': "Google Calendar",
     'gcalConnect': "कैलेंडर की अलग अनुमति दें",
     'gcalConsent': "वैकल्पिक: सत्यापित Google खाते के केवल ऐप द्वारा बनाए गए अलग कैलेंडर तक पहुँच। चुने कार्यों के नाम, तारीख और समय Google Calendar को बिना एन्क्रिप्शन भेजे जाते हैं। नोट, अटैचमेंट या डेवलपर सर्वर नहीं। हर ट्रांसफ़र की समीक्षा करें; कभी भी डिस्कनेक्ट करें।",
@@ -415,7 +430,7 @@ class Words {
     'reminderSelect': "शुरू होने से पहले अधिकतम 5 रिमाइंडर",
     'atStart': "शुरू होने पर",
     'reminderDue': "लंबित रिमाइंडर",
-    'foregroundReminderInfo': "ऐप खुला होने पर Today में दिखते हैं। अभी बैकग्राउंड नोटिफिकेशन नहीं है।",
+    'foregroundReminderInfo': "आज के कार्यों में रिमाइंडर देखें। समर्थित डिवाइस पर सेटिंग में सूचनाएँ चालू करें।",
     'offlineAccess': "ऑफ़लाइन पहुँच",
     'offlineAccount': "ऑफ़लाइन खाता वॉल्ट",
     'offlineEnable': "ऑफ़लाइन पहुँच चालू / रीसेट करें",

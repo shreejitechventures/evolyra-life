@@ -11,9 +11,9 @@ import 'package:sembast/sembast_memory.dart';
 
 void main(){
   const identity=CloudIdentity(CloudProvider.googleDrive,'owner','owner@example.com');
-  const task=PlannerTask(id:'task-1',workspace:Workspace.personal,title:'Prepare plan',day:'2027-01-01',notes:'PRIVATE NOTES');
+  const task=PlannerTask(id:'task-1',workspace:Workspace.personal,title:'Prepare plan · યોજના',day:'2027-01-01',notes:'PRIVATE NOTES');
   final marker=GoogleCalendarClient.marker(Workspace.personal);
-  http.Response json(Object body,[int status=200])=>http.Response(jsonEncode(body),status);
+  http.Response json(Object body,[int status=200])=>http.Response.bytes(utf8.encode(jsonEncode(body)),status,headers:{'content-type':'application/json; charset=utf-8'});
   test('scope only requests app-created calendar when separately authorized',()async{
     final pkce=await PkceRequest.generate();
     final auth=pkce.googleAuthorization('mock.apps.googleusercontent.com',Uri.parse('http://127.0.0.1:12345/callback'),calendar:true);

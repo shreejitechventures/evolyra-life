@@ -24,4 +24,17 @@ void main(){
     expect(()=>PlannerSnapshot.validateTask(task.copyWith(additionalReminders:[10081])),throwsFormatException);
     expect(()=>PlannerSnapshot.validateTask(task.copyWith(reminderMinutes:-1)),throwsFormatException);
   });
+  test('device alerts coalesce and honor horizon, previous day and completion',(){
+    final now=DateTime(2027,1,1);
+    final times=upcomingReminderTimes([task,task.copyWith(id:'other'),
+      task.copyWith(id:'old',day:'2026-12-30'),task.copyWith(id:'later',day:'2027-02-05')],now);
+    expect(times.length,5);
+    expect(times.first,DateTime(2027,1,1,0,15).toUtc());
+    expect(times.last,DateTime(2027,1,2,0,15).toUtc());
+    expect(upcomingReminderTimes([task],times.first,limit:2),times.skip(1).take(2).toList());
+    expect(upcomingReminderTimes([task.copyWith(done:true)],now),isEmpty);
+    expect(upcomingReminderTimes([task.copyWith(startMinutes:-1)],now),isEmpty);
+    expect(Preferences.fromMap({}).deviceReminders,isFalse);
+    expect(Preferences.fromMap(const Preferences(deviceReminders:true).toMap()).deviceReminders,isTrue);
+  });
 }

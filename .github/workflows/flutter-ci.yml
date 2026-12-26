@@ -71,3 +71,12 @@ jobs:
         with:
           name: evolyra-life-windows
           path: app/build/windows/x64/runner/Release/
+
+      - name: Build and test per-user Windows installer
+        shell: pwsh
+        run: ./tools/package_windows.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: evolyra-life-windows-installer
+          path: dist/
+          if-no-files-found: error

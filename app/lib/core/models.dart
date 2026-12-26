@@ -148,21 +148,22 @@ class PlannerTask {
 }
 
 class Preferences {
-  const Preferences({this.workspace = Workspace.personal, this.language = 'en', this.theme = 'system', this.sponsorsEnabled = true});
+  const Preferences({this.workspace = Workspace.personal, this.language = 'en', this.theme = 'system', this.sponsorsEnabled = true, this.deviceReminders=false});
   final Workspace workspace;
   final String language;
   final String theme;
-  final bool sponsorsEnabled;
+  final bool sponsorsEnabled,deviceReminders;
 
-  Preferences copyWith({Workspace? workspace, String? language, String? theme, bool? sponsorsEnabled}) =>
-      Preferences(workspace: workspace ?? this.workspace, language: language ?? this.language, theme: theme ?? this.theme, sponsorsEnabled: sponsorsEnabled ?? this.sponsorsEnabled);
+  Preferences copyWith({Workspace? workspace, String? language, String? theme, bool? sponsorsEnabled,bool? deviceReminders}) =>
+      Preferences(workspace: workspace ?? this.workspace, language: language ?? this.language, theme: theme ?? this.theme, sponsorsEnabled: sponsorsEnabled ?? this.sponsorsEnabled,deviceReminders:deviceReminders??this.deviceReminders);
 
-  Map<String, Object?> toMap() => {'workspace': workspace.name, 'language': language, 'theme': theme, 'sponsorsEnabled': sponsorsEnabled};
+  Map<String, Object?> toMap() => {'workspace': workspace.name, 'language': language, 'theme': theme, 'sponsorsEnabled': sponsorsEnabled,'deviceReminders':deviceReminders};
 
   factory Preferences.fromMap(Map<String, Object?> map) => Preferences(
     workspace: Workspace.values.byName(map['workspace'] as String? ?? 'personal'),
     language: map['language'] as String? ?? 'en',
     theme: map['theme'] as String? ?? 'system',
     sponsorsEnabled: map['sponsorsEnabled'] as bool? ?? true,
+    deviceReminders:map['deviceReminders'] as bool? ?? false,
   );
 }

@@ -7,6 +7,7 @@ import 'ui/home.dart';
 import 'ui/cloud_connect.dart';
 import 'core/account_vault.dart';
 import 'core/sync_engine.dart';
+import 'core/device_reminders.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,7 +20,12 @@ class Bootstrap extends StatefulWidget {
   State<Bootstrap> createState() => _BootstrapState();
 }
 
-class _BootstrapState extends State<Bootstrap> {
+class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
+  final reminders=DeviceReminders();
+  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);}
+  @override void didChangeAppLifecycleState(AppLifecycleState state){
+    if(state==AppLifecycleState.resumed)unawaited(reminders.refresh());
+  }
   late Future<PlannerController> future = open();
   PlannerController? active;
   CloudConnection? cloud;
@@ -44,6 +50,7 @@ class _BootstrapState extends State<Bootstrap> {
       if(!mounted){if(created!=null){await created.store.close();created.dispose();}await next?.disconnect();return;}
       final newController=created??previous!;
       final newSync=next==null?null:SyncSession(SyncEngine(newController,next.transport));
+      reminders.bind(newController);
       setState((){active=newController;cloud=next;sync=newSync;});
       created=null;
       if(previous!=null&&!identical(previous,newController))WidgetsBinding.instance.addPostFrameCallback((_)async{await previous.store.close();previous.dispose();});
@@ -69,6 +76,8 @@ class _BootstrapState extends State<Bootstrap> {
 
   @override
   void dispose(){
+    WidgetsBinding.instance.removeObserver(this);
+    reminders.dispose();
     final c=active,s=sync,connection=cloud;
     unawaited(()async{await s?.close();await connection?.disconnect();if(c!=null){await c.store.close();c.dispose();}}());
     super.dispose();
@@ -79,8 +88,8 @@ class _BootstrapState extends State<Bootstrap> {
     future: future,
     builder: (context, snapshot) {
       if(snapshot.hasData){
-        active??=snapshot.data!;
-        return EvolyraApp(key:ValueKey(active!.store.accountKey??'local'),controller:active!,cloud:cloud,sync:sync,onSwitchVault:switchVault,onSwitchOffline:switchOfflineVault);
+        if(active==null){active=snapshot.data!;reminders.bind(active!);}
+        return EvolyraApp(key:ValueKey(active!.store.accountKey??'local'),controller:active!,cloud:cloud,sync:sync,onSwitchVault:switchVault,onSwitchOffline:switchOfflineVault,reminders:reminders);
       }
       return MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -104,12 +113,13 @@ class _BootstrapState extends State<Bootstrap> {
 }
 
 class EvolyraApp extends StatelessWidget {
-  const EvolyraApp({super.key, required this.controller,this.cloud,this.sync,this.onSwitchVault,this.onSwitchOffline});
+  const EvolyraApp({super.key, required this.controller,this.cloud,this.sync,this.onSwitchVault,this.onSwitchOffline,this.reminders});
   final PlannerController controller;
   final CloudConnection? cloud;
   final SyncSession? sync;
   final Future<void> Function(CloudConnection?)? onSwitchVault;
   final Future<void> Function(OfflineVault)? onSwitchOffline;
+  final DeviceReminders? reminders;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -130,7 +140,7 @@ class EvolyraApp extends StatelessWidget {
           visualDensity: VisualDensity.standard,
         ),
         darkTheme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff81d5ae), brightness: Brightness.dark), useMaterial3: true),
-        home: Home(controller: controller,cloud:cloud,sync:sync,onSwitchVault:onSwitchVault,onSwitchOffline:onSwitchOffline),
+        home: Home(controller: controller,cloud:cloud,sync:sync,onSwitchVault:onSwitchVault,onSwitchOffline:onSwitchOffline,reminders:reminders),
       );
     },
   );

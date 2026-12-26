@@ -43,7 +43,29 @@ with tempfile.TemporaryDirectory() as scratch:
             text = text.replace("<application", f'<application android:{name}="{value}"', 1)
         if 'android.permission.INTERNET' not in text:
             text = text.replace("<application", '<uses-permission android:name="android.permission.INTERNET" />\n    <application', 1)
+        if 'android.permission.RECEIVE_BOOT_COMPLETED' not in text:
+            text = text.replace("<application", '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <application', 1)
+        if "com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" not in text:
+            receivers = """<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        """
+            text = text.replace("</application>", receivers + "</application>")
         android.write_text(text, encoding="utf-8")
+        drawable = android.parent / "res" / "drawable" / "evolyra_reminder.xml"
+        drawable.parent.mkdir(parents=True, exist_ok=True)
+        drawable.write_text('<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#FFFFFF" android:pathData="M2,12 L9,19 L22,5 L20,3 L9,15 L4,10 Z" /></vector>', encoding="utf-8")
+        gradle = app / "android" / "app" / "build.gradle.kts"
+        if gradle.exists():
+            gradle_text = gradle.read_text(encoding="utf-8")
+            if "isCoreLibraryDesugaringEnabled" not in gradle_text:
+                gradle_text = gradle_text.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
+                gradle_text += '\n\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+            gradle.write_text(gradle_text, encoding="utf-8")
         rules = android.parent / "res" / "xml" / "evolyra_data_extraction.xml"
         rules.parent.mkdir(parents=True, exist_ok=True)
         exclusions = "".join(f'<exclude domain="{domain}" path="." />' for domain in

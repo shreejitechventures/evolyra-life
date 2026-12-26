@@ -81,7 +81,7 @@ class GoogleCalendarClient{
     final request=http.Request(method,uri)..followRedirects=false;
     request.headers.addAll({'Authorization':'Bearer $token','Accept':'application/json'});
     if(etag!=null)request.headers['If-Match']=etag;
-    if(body!=null){request.headers['Content-Type']='application/json';request.body=jsonEncode(body);}
+    if(body!=null){request.headers['Content-Type']='application/json; charset=utf-8';request.bodyBytes=utf8.encode(jsonEncode(body));}
     try{
       final response=await _http.send(request).timeout(const Duration(seconds:25));
       final bytes=await response.stream.timeout(const Duration(seconds:25)).fold<List<int>>([],(buffer,chunk){

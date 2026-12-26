@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/reminders.dart';
+import '../core/device_reminders.dart';
 import '../core/controller.dart';
 import '../core/models.dart';
 import '../core/entry.dart';
@@ -17,12 +18,13 @@ import 'cloud_panel.dart';
 import '../core/sync_engine.dart';
 
 class Home extends StatefulWidget {
-  const Home({super.key, required this.controller, this.cloud, this.sync, this.onSwitchVault,this.onSwitchOffline});
+  const Home({super.key, required this.controller, this.cloud, this.sync, this.onSwitchVault,this.onSwitchOffline,this.reminders});
   final PlannerController controller;
   final CloudConnection? cloud;
   final SyncSession? sync;
   final Future<void> Function(CloudConnection?)? onSwitchVault;
   final Future<void> Function(OfflineVault)? onSwitchOffline;
+  final DeviceReminders? reminders;
   @override
   State<Home> createState() => _HomeState();
 }
@@ -271,6 +273,17 @@ class _HomeState extends State<Home> {
       ),
     ])),
     const SizedBox(height: 20),
+    if(widget.reminders!=null&&DeviceReminders.supported)Card(child:ListenableBuilder(listenable:widget.reminders!,builder:(context,_){
+      final service=widget.reminders!;
+      return SwitchListTile(title:Text(t('deviceReminders')),subtitle:Text('${t('deviceReminderInfo')}\n${service.failed?t('deviceReminderFailed'):'${t('deviceReminderScheduled')}: ${service.scheduled}'}'),
+        value:c.preferences.deviceReminders,onChanged:(enabled)async{
+          if(enabled&&!await service.requestPermission()){
+            if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('deviceReminderDenied'))));
+            return;
+          }
+          if(mounted)await perform(()=>c.updatePreferences(c.preferences.copyWith(deviceReminders:enabled)));
+        });
+    })),
     section(t('privacy')),
     Card(child:SwitchListTile(title:Text(t('sponsorSetting')),subtitle:Text(t('sponsorSettingInfo')),value:c.preferences.sponsorsEnabled,onChanged:(value)=>perform(()=>c.updatePreferences(c.preferences.copyWith(sponsorsEnabled:value))))),
     Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

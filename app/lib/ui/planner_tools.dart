@@ -10,6 +10,9 @@ import 'strings.dart';
 import 'execution_tools.dart';
 import 'notebook.dart';
 import 'pdf_export.dart';
+import 'automations_screen.dart';
+import 'ai_planner.dart';
+import 'day_architect.dart';
 
 IconData entryIcon(EntryKind kind) => switch (kind) {
   EntryKind.goals => Icons.track_changes_rounded,
@@ -37,6 +40,8 @@ class PlannerTools extends StatelessWidget {
   void open(BuildContext context, EntryKind kind) {
     if (kind == EntryKind.notebook) {
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NotebookScreen(controller: controller)));
+    } else if (kind == EntryKind.automations) {
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AutomationsScreen(controller: controller)));
     } else {
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EntryScreen(controller: controller, kind: kind)));
     }
@@ -46,12 +51,14 @@ class PlannerTools extends StatelessWidget {
     final groups = <String,List<EntryKind>>{
       'plan': [EntryKind.goals, EntryKind.vision, EntryKind.habits, EntryKind.countdowns],
       'life': [EntryKind.journal, EntryKind.finance, EntryKind.health, EntryKind.routines],
-      'work': [EntryKind.projects, EntryKind.notes, EntryKind.notebook, EntryKind.learning, EntryKind.inbox, EntryKind.clients],
+      'work': [EntryKind.projects, EntryKind.notes, EntryKind.notebook, EntryKind.learning, EntryKind.inbox, EntryKind.clients, EntryKind.automations],
     };
     return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 80), children: [
       Text(t('tools'), style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
       const SizedBox(height: 16),
       Wrap(spacing: 8, runSpacing: 8, children: [
+        FilledButton.tonalIcon(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DayArchitectScreen(controller: controller))), icon: const Icon(Icons.auto_fix_high), label: Text(t('dayArchitect'))),
+        FilledButton.tonalIcon(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AiPlannerScreen(controller: controller))), icon: const Icon(Icons.auto_awesome_outlined), label: Text(t('aiAssistant'))),
         FilledButton.tonalIcon(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PdfExportScreen(controller: controller))), icon: const Icon(Icons.picture_as_pdf_outlined), label: Text(t('pdfPlanner'))),
         FilledButton.tonalIcon(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FocusScreen(controller: controller))), icon: const Icon(Icons.timer_outlined), label: Text(t('focus'))),
         FilledButton.tonalIcon(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MatrixScreen(controller: controller))), icon: const Icon(Icons.grid_view), label: Text(t('matrix'))),

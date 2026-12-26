@@ -32,7 +32,7 @@ jobs:
       - run: flutter analyze --no-fatal-infos
         working-directory: app
       - name: Run domain tests
-        run: flutter test test/planner_test.dart test/backup_cipher_test.dart test/snapshot_test.dart test/entry_test.dart test/cloud_backup_test.dart test/ink_test.dart test/pdf_planner_test.dart test/quick_capture_test.dart test/auth_test.dart test/sync_test.dart --reporter expanded
+        run: flutter test test/planner_test.dart test/backup_cipher_test.dart test/snapshot_test.dart test/entry_test.dart test/cloud_backup_test.dart test/ink_test.dart test/pdf_planner_test.dart test/quick_capture_test.dart test/auth_test.dart test/sync_test.dart test/automation_test.dart test/ai_test.dart test/day_architect_test.dart --reporter expanded
         timeout-minutes: 8
         working-directory: app
       - name: Run widget smoke test

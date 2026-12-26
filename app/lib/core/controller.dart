@@ -4,6 +4,7 @@ import 'models.dart';
 import 'entry.dart';
 import 'snapshot.dart';
 import 'backup_cipher.dart';
+import 'day_architect.dart';
 
 class PlannerController extends ChangeNotifier {
   PlannerController(this.store);
@@ -74,10 +75,24 @@ class PlannerController extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    preferences = await store.readPreferences();
+    await store.runAutomations(preferences.workspace,DateTime.now());
     _tasks = await store.readTasks();
     _entries = await store.readEntries();
-    preferences = await store.readPreferences();
     notifyListeners();
+  }
+
+  Future<int> runTodayAutomations() async{
+    final added=await store.runAutomations(preferences.workspace,DateTime.now());
+    _tasks=await store.readTasks();_entries=await store.readEntries();notifyListeners();
+    return added;
+  }
+
+  Future<bool> undoTodayAutomation(PlannerEntry entry) async{
+    if(entry.workspace!=preferences.workspace)throw StateError('Workspace changed.');
+    final undone=await store.undoAutomation(preferences.workspace,entry.id,DateTime.now());
+    _tasks=await store.readTasks();notifyListeners();
+    return undone;
   }
 
   void _verifyWorkspace(PlannerTask task) {
@@ -101,6 +116,11 @@ class PlannerController extends ChangeNotifier {
     final added = await store.importSnapshot(snapshot);
     await load();
     return added;
+  }
+
+  Future<void> applyDayPlan(DayPlan plan,Set<String> selected) async{
+    await store.applyDayPlan(preferences.workspace,plan,selected);
+    _tasks=await store.readTasks();notifyListeners();
   }
 
   Future<void> saveTask(PlannerTask task) async {
@@ -155,8 +175,10 @@ class PlannerController extends ChangeNotifier {
   }
 
   Future<void> updatePreferences(Preferences value) async {
+    final changedWorkspace=preferences.workspace!=value.workspace;
     await store.writePreferences(value);
     preferences = value;
+    if(changedWorkspace){await store.runAutomations(value.workspace,DateTime.now());_tasks=await store.readTasks();_entries=await store.readEntries();}
     notifyListeners();
   }
 }

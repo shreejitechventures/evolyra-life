@@ -7,6 +7,9 @@ import 'models.dart';
 import 'entry.dart';
 import 'snapshot.dart';
 import 'sync_merge.dart';
+import 'automation.dart';
+import 'day_architect.dart';
+import 'dart:convert';
 
 Future<Database> openLocalDatabase({String? accountStorageKey}) async {
   if (accountStorageKey != null && !RegExp(r'^[a-f0-9]{64}$').hasMatch(accountStorageKey)) {
@@ -114,6 +117,56 @@ class PlannerStore {
       await _syncState.record('checkpoint').put(txn,{'vault':vault,'revision':revision});
     });
   }
+
+  Future<int> runAutomations(Workspace workspace,DateTime date) async=>db.transaction((txn)async{
+    var created=0;
+    final key=dayKey(date);
+    final records=await _entries.find(txn);
+    for(final record in records){
+      final entry=PlannerEntry.fromMap(record.value);
+      if(entry.workspace!=workspace||entry.kind!=EntryKind.automations)continue;
+      AutomationRule.validate(entry);
+      final rule=AutomationRule(entry);
+      if(!rule.scheduled(date)||entry.logs.contains(key))continue;
+      final task=rule.task(date);
+      final existing=await _tasks.record(task.id).get(txn);
+      if(existing==null){await _tasks.record(task.id).put(txn,task.toMap());created++;}
+      else if(PlannerTask.fromMap(existing).workspace!=workspace){throw StateError('Automation ID conflict.');}
+      // Do not recreate a deleted task after its rule has already run.
+      final logs={...entry.logs,key}.toList()..sort();
+      await _entries.record(entry.id).put(txn,entry.copyWith(logs:logs).toMap());
+    }
+    return created;
+  });
+
+  Future<bool> undoAutomation(Workspace workspace,String ruleId,DateTime date) async=>db.transaction((txn)async{
+    final raw=await _entries.record(ruleId).get(txn);
+    if(raw==null)return false;
+    final entry=PlannerEntry.fromMap(raw);
+    if(entry.workspace!=workspace||entry.kind!=EntryKind.automations)return false;
+    final expected=AutomationRule(entry).task(date);
+    final actual=await _tasks.record(expected.id).get(txn);
+    if(actual==null)return false;
+    if(jsonEncode(PlannerTask.fromMap(actual).toMap())!=jsonEncode(expected.toMap()))throw StateError('This generated task has been edited. Delete it manually if desired.');
+    await _tasks.record(expected.id).delete(txn);
+    return true;
+  });
+
+  Future<void> applyDayPlan(Workspace workspace,DayPlan plan,Set<String> selected) async=>db.transaction((txn)async{
+    final all=(await _tasks.find(txn)).map((r)=>PlannerTask.fromMap(r.value)).where((t)=>t.workspace==workspace&&t.day==plan.day).toList();
+    if(dayFingerprint(all)!=plan.fingerprint)throw StateError('The day plan changed. Review a new schedule.');
+    final proposed=plan.slots.where((s)=>selected.contains(s.task.id)).toList();
+    if(proposed.length!=selected.length||proposed.any((s)=>s.task.workspace!=workspace||s.task.startMinutes>=0||s.task.done))throw StateError('Invalid time-block selection.');
+    final byId={for(final task in all)task.id:task};
+    final occupied=all.where((t)=>t.startMinutes>=0).map((t)=>(start:t.startMinutes,end:t.startMinutes+t.durationMinutes)).toList();
+    for(final slot in proposed){
+      final actual=byId[slot.task.id],end=slot.start+slot.task.durationMinutes;
+      if(actual==null||jsonEncode(actual.toMap())!=jsonEncode(slot.task.toMap())||slot.start<0||end>1440||
+         occupied.any((block)=>slot.start<block.end&&end>block.start))throw StateError('Invalid or overlapping time block.');
+      occupied.add((start:slot.start,end:end));
+    }
+    for(final slot in proposed){await _tasks.record(slot.task.id).put(txn,slot.task.copyWith(startMinutes:slot.start).toMap());}
+  });
 
   Future<void> close() => db.close();
 }

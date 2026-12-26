@@ -4,6 +4,9 @@ on:
     branches: [main, "dev/**"]
   pull_request:
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -26,7 +29,13 @@ jobs:
         working-directory: app
       - run: flutter analyze --no-fatal-infos
         working-directory: app
-      - run: flutter test
+      - name: Run domain tests
+        run: flutter test test/planner_test.dart --reporter expanded
+        timeout-minutes: 5
+        working-directory: app
+      - name: Run widget smoke test
+        run: flutter test test/widget_test.dart --reporter expanded
+        timeout-minutes: 5
         working-directory: app
       - run: flutter build web --release
         working-directory: app

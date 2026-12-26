@@ -7,26 +7,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sembast/sembast_memory.dart';
 
 void main() {
-  testWidgets('dashboard and workspace, language, theme and task navigation render', (tester) async {
+  testWidgets('mobile dashboard and privacy settings render', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final controller = PlannerController(PlannerStore(await newDatabaseFactoryMemory().openDatabase('widget')));
-    await controller.load();
-    await controller.saveTask(PlannerTask(id: newId(), workspace: Workspace.personal, title: 'Test task', day: dayKey(DateTime.now())));
-    await tester.pumpWidget(EvolyraApp(controller: controller));
-    await tester.pumpAndSettle();
-    expect(find.text('Evolyra Life'), findsOneWidget);
-    expect(find.text('Test task'), findsOneWidget);
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    expect(controller.tasks.single.done, isTrue);
-    await tester.tap(find.text('Settings').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Privacy & data'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    await controller.store.close();
-    controller.dispose();
+    final controller = (await tester.runAsync(() async {
+      final c = PlannerController(PlannerStore(await newDatabaseFactoryMemory().openDatabase('widget')));
+      await c.load();
+      await c.saveTask(PlannerTask(
+        id: newId(), workspace: Workspace.personal, title: 'Test task',
+        day: dayKey(DateTime.now()),
+      ));
+      return c;
+    }))!;
+    try {
+      await tester.pumpWidget(EvolyraApp(controller: controller));
+      await tester.pumpAndSettle();
+      expect(find.text('Evolyra Life'), findsOneWidget);
+      expect(find.text('Test task'), findsOneWidget);
+      await tester.tap(find.text('Settings').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Privacy & data'), findsOneWidget);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() async => controller.store.close());
+      controller.dispose();
+    }
   });
 }

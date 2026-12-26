@@ -5,6 +5,7 @@ import 'package:timezone/data/latest.dart' as zones;
 import 'package:timezone/timezone.dart' as tz;
 import 'controller.dart';
 import 'reminders.dart';
+import 'entry.dart';
 
 /// No task titles, account identifiers or navigation payloads are given to
 /// the OS. Serialize rescheduling to prevent an older vault overwriting a new one.
@@ -60,7 +61,7 @@ class DeviceReminders extends ChangeNotifier {
     if(!supported||_closed||c==null)return Future<void>.value();
     final enabled=c.preferences.deviceReminders;
     final lang=c.preferences.language;
-    final times=enabled?upcomingReminderTimes(c.tasks,DateTime.now()):<DateTime>[];
+    final times=enabled?upcomingReminderTimes(c.tasks,DateTime.now(),entries:[...c.entries(EntryKind.habits),...c.entries(EntryKind.countdowns)]):<DateTime>[];
     final signature=[c.store.accountKey,c.preferences.workspace,enabled,lang,...times].join('|');
     if(_signature==signature)return _queue;
     _signature=signature;

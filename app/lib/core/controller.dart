@@ -189,6 +189,13 @@ class PlannerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> eraseLocalRecords(PlannerSnapshot expected) async {
+    await store.eraseLocalRecords(expected);
+    _tasks=[];
+    _entries=[];
+    notifyListeners();
+  }
+
   Future<void> updatePreferences(Preferences value) async {
     final changedWorkspace=preferences.workspace!=value.workspace;
     await store.writePreferences(value);

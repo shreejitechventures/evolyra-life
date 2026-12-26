@@ -101,7 +101,7 @@ class _HomeState extends State<Home> {
           const Flexible(child: Text('Evolyra Life', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700))),
         ]),
         actions: [
-          if (wide) Padding(padding: const EdgeInsets.all(12), child: Center(child: Text(c.store.accountKey == null ? t('localMode') : widget.cloud == null ? t('offlineAccount') : t('cloudAccount'), style: Theme.of(context).textTheme.labelMedium))),
+          if (constraints.maxWidth>=1000) Padding(padding: const EdgeInsets.all(12), child: Center(child: Text(c.store.accountKey == null ? t('localMode') : widget.cloud == null ? t('offlineAccount') : t('cloudAccount'), style: Theme.of(context).textTheme.labelMedium))),
           if (constraints.maxWidth < 520)
             PopupMenuButton<Workspace>(
               tooltip: '${t('workspace')}: ${t(c.preferences.workspace.name)}',
@@ -150,6 +150,8 @@ class _HomeState extends State<Home> {
     final rest = tasks.where((task) => task.priority != Priority.top).toList();
     final now = DateTime.now();
     final reminders = dueReminders(c.tasks,now);
+    final dueEntries=[...c.entries(EntryKind.habits),...c.entries(EntryKind.countdowns)]
+      .where((e)=>e.alertMinute>=0 && e.alertMinute<=now.hour*60+now.minute && entryReminderOn(e,now,e.logs.toSet())).toList();
     return ListView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 110), children: [
       Text(MaterialLocalizations.of(context).formatFullDate(DateTime.now()), style: Theme.of(context).textTheme.labelLarge),
       const SizedBox(height: 8),
@@ -172,17 +174,22 @@ class _HomeState extends State<Home> {
       const SizedBox(height: 12),
       OutlinedButton.icon(onPressed: quickCapture, icon: const Icon(Icons.bolt_outlined), label: Text(t('quickCapture'))),
       const SizedBox(height: 20),
-      if (reminders.isNotEmpty) ...[
+      if (reminders.isNotEmpty||dueEntries.isNotEmpty) ...[
         section(t('reminders')),
+        ...dueEntries.map((entry)=>Card(child:ListTile(
+          leading:Icon(entryIcon(entry.kind)),title:Text(entry.title),subtitle:Text(t(entry.kind.name)),
+          onTap:()=>PlannerTools(controller:c,t:t).open(context,entry.kind)))),
+
         ...reminders.map((reminder) => Card(child: ListTile(leading: const Icon(Icons.notifications_active_outlined), title: Text(reminder.task.title), subtitle: Text('${reminder.task.day} · ${t('reminderDue')} ${reminder.count}/${reminder.total}'), onTap: () => edit(reminder.task)))),
         const SizedBox(height: 16),
       ],
-      section(t('topPriorities')),
-      if (top.isEmpty) Text(t('addFirst'), style: Theme.of(context).textTheme.bodyMedium),
-      ...top.map(taskTile),
-      const SizedBox(height: 20),
-      section(t('todayPlan')),
-      if (rest.isEmpty && top.isEmpty) emptyState(),
+      if (top.isNotEmpty)...[
+        section(t('topPriorities')),
+        ...top.map(taskTile),
+        const SizedBox(height:20),
+      ],
+      if(rest.isNotEmpty)section(t('tasks')),
+      if (tasks.isEmpty) emptyState(),
       ...rest.map(taskTile),
       SponsorCard(t:t,enabled:c.preferences.sponsorsEnabled,dismiss:()=>perform(()=>c.updatePreferences(c.preferences.copyWith(sponsorsEnabled:false)))),
     ]);
@@ -245,6 +252,32 @@ class _HomeState extends State<Home> {
     trailing: IconButton(tooltip: t('delete'), icon: const Icon(Icons.delete_outline), onPressed: () => askDelete(task)),
   ));
 
+  Future<void> eraseLocal() => perform(()async{
+    if(widget.sync?.busy==true||widget.sync?.automatic==true){
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('pauseSyncFirst'))));
+      return;
+    }
+    final owner=c;
+    final expected=await owner.store.readSnapshot();
+    if(!mounted)return;
+    var typed='';
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,update)=>AlertDialog(
+      title:Text(t('eraseLocal')),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(widget.cloud?.identity.email??(owner.store.accountKey==null?t('localMode'):t('offlineAccount'))),
+        Text('${t('backupCount')}: ${expected.tasks.length+expected.entries.length}'),
+        const SizedBox(height:12),Text(t('eraseInfo')),
+        TextField(autocorrect:false,enableSuggestions:false,decoration:const InputDecoration(labelText:'DELETE'),
+          onChanged:(value)=>update(()=>typed=value)),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(t('cancel'))),
+        FilledButton(onPressed:typed=='DELETE'?()=>Navigator.pop(ctx,true):null,child:Text(t('eraseLocal')))],
+    )));
+    if(ok!=true||!mounted||!identical(c,owner)||widget.sync?.busy==true||widget.sync?.automatic==true)return;
+    await owner.eraseLocalRecords(expected);
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('erased'))));
+  });
+
   Widget settings() => ListView(padding: const EdgeInsets.all(20), children: [
     section(t('settings')),
     Card(child: Column(children: [
@@ -267,7 +300,7 @@ class _HomeState extends State<Home> {
         title: Text(t('theme')),
         trailing: DropdownButton<String>(
           value: c.preferences.theme,
-          items: ['system', 'light', 'dark'].map((mode) => DropdownMenuItem(value: mode, child: Text(t(mode)))).toList(),
+          items: ['system', 'light', 'dark', 'paper'].map((mode) => DropdownMenuItem(value: mode, child: Text(t(mode)))).toList(),
           onChanged: (value) { if (value != null) perform(() => c.updatePreferences(c.preferences.copyWith(theme: value))); },
         ),
       ),
@@ -299,6 +332,8 @@ class _HomeState extends State<Home> {
     PersonalCloudPanel(controller: c, t: t, connection: widget.cloud, sync: widget.sync, onSwitch: widget.onSwitchVault),
     const SizedBox(height:12),
     OfflineVaultPanel(controller:c,t:t,connection:widget.cloud,onSwitchOffline:widget.onSwitchOffline,onLocal:widget.onSwitchVault==null?null:()=>widget.onSwitchVault!(null)),
+    const SizedBox(height:20),
+    OutlinedButton.icon(onPressed:eraseLocal,icon:const Icon(Icons.delete_outline),label:Text(t('eraseLocal'))),
   ]);
 }
 

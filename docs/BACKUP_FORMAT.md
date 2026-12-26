@@ -24,3 +24,4 @@ References:
 - https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
 
 Schema 3 adds up to four optional distinct `additionalReminders` minute offsets alongside the original `reminderMinutes` for a total of five. Schema 1 and 2 imports remain supported; older builds may reject schema 3 and must be updated before sharing backups. Notification preferences are device-local and excluded from snapshots.
+Habit and countdown records may include an optional alertMinute field in the range 0–1439. Without this field the alert is disabled.

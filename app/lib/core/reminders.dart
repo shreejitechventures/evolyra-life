@@ -1,4 +1,5 @@
 import 'models.dart';
+import 'entry.dart';
 
 class DueReminder{
   const DueReminder(this.task,this.lastDue,this.count,this.total);
@@ -26,7 +27,7 @@ List<DueReminder> dueReminders(Iterable<PlannerTask> tasks,DateTime now){
 /// Coalesce simultaneous alerts and return the nearest 60 UTC instants.
 /// Use the device's time-zone rules for each date, including DST changes.
 List<DateTime> upcomingReminderTimes(Iterable<PlannerTask> tasks,DateTime now,
-    {int limit=60,Duration horizon=const Duration(days:30)}){
+    {Iterable<PlannerEntry> entries=const [],int limit=60,Duration horizon=const Duration(days:30)}){
   final end=now.add(horizon);
   final times=<DateTime>{};
   for(final task in tasks){
@@ -40,5 +41,20 @@ List<DateTime> upcomingReminderTimes(Iterable<PlannerTask> tasks,DateTime now,
       if(at.isAfter(now)&&!at.isAfter(end))times.add(at.toUtc());
     }
   }
+  for(final entry in entries){
+    if(entry.alertMinute<0||entry.state=='done')continue;
+    final logged=entry.logs.toSet();
+    for(var i=0;i<=daysBetween(now.toLocal(),end.toLocal());i++){
+      final base=now.toLocal();
+      final at=DateTime(base.year,base.month,base.day+i,entry.alertMinute~/60,entry.alertMinute%60);
+      if(at.isAfter(now)&&!at.isAfter(end)&&entryReminderOn(entry,at,logged))times.add(at.toUtc());
+    }
+  }
   return (times.toList()..sort()).take(limit).toList();
+}
+
+bool entryReminderOn(PlannerEntry entry,DateTime day,Set<String> logged){
+  if(entry.alertMinute<0||entry.state=='done')return false;
+  if(entry.kind==EntryKind.countdowns)return entry.day==dayKey(day);
+  return entry.kind==EntryKind.habits&&habitScheduled(entry,day)&&!logged.contains(dayKey(day));
 }

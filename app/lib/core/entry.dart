@@ -20,9 +20,11 @@ class PlannerEntry {
     this.logs = const [],
     this.attachment = '',
     this.updatedAt = '',
+    this.alertMinute = -1,
   });
   final String id, title, day, detail, category, state, unit, relatedId, attachment, updatedAt;
   final Workspace workspace;
+  final int alertMinute;
   final EntryKind kind;
   final double value, target;
   final List<ChecklistItem> checklist;
@@ -32,9 +34,9 @@ class PlannerEntry {
   PlannerEntry copyWith({
     String? title, String? day, String? detail, String? category, String? state,
     double? value, double? target, String? unit, String? relatedId,
-    List<ChecklistItem>? checklist, List<String>? logs, String? attachment, String? updatedAt,
+    List<ChecklistItem>? checklist, List<String>? logs, String? attachment, String? updatedAt, int? alertMinute,
   }) => PlannerEntry(
-    id: id, workspace: workspace, kind: kind, title: title ?? this.title,
+    id: id, workspace: workspace, kind: kind, alertMinute:alertMinute??this.alertMinute, title: title ?? this.title,
     day: day ?? this.day, detail: detail ?? this.detail, category: category ?? this.category,
     state: state ?? this.state, value: value ?? this.value, target: target ?? this.target,
     unit: unit ?? this.unit, relatedId: relatedId ?? this.relatedId,
@@ -42,14 +44,15 @@ class PlannerEntry {
     attachment: attachment ?? this.attachment, updatedAt: updatedAt ?? this.updatedAt,
   );
   Map<String, Object?> toMap() => {
-    'id': id, 'workspace': workspace.name, 'kind': kind.name, 'title': title,
+    'id': id, 'workspace': workspace.name, 'kind': kind.name,
+    if(alertMinute>=0)'alertMinute':alertMinute, 'title': title,
     'day': day, 'detail': detail, 'category': category, 'state': state,
     'value': value, 'target': target, 'unit': unit, 'relatedId': relatedId,
     'checklist': checklist.map((item) => item.toMap()).toList(),
     'logs': logs, 'attachment': attachment, 'updatedAt': updatedAt,
   };
   factory PlannerEntry.fromMap(Map<String, Object?> map) => PlannerEntry(
-    id: map['id'] as String,
+    id: map['id'] as String, alertMinute:map['alertMinute'] as int? ?? -1,
     workspace: Workspace.values.byName(map['workspace'] as String),
     kind: EntryKind.values.byName(map['kind'] as String),
     title: map['title'] as String, day: map['day'] as String,

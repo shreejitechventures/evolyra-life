@@ -40,12 +40,16 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
       MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(hour: task.startMinutes ~/ 60, minute: task.startMinutes % 60));
   Widget taskCard(PlannerTask task) => LongPressDraggable<PlannerTask>(
     data: task,
-    feedback: Material(elevation: 4, borderRadius: BorderRadius.circular(12), child: Padding(padding: const EdgeInsets.all(12), child: Text(task.title))),
-    child: Card(child: ListTile(
-      dense: true, leading: Icon(task.done ? Icons.check_circle : Icons.schedule, size: 18),
-      title: Text(task.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text(time(task)),
-      onTap: () => widget.edit(task),
+    feedback: Material(elevation: 4, borderRadius: BorderRadius.circular(12), child: Padding(padding: const EdgeInsets.all(12), child: ConstrainedBox(constraints:const BoxConstraints(maxWidth:220),child:Text(task.title,maxLines:2,overflow:TextOverflow.ellipsis)))),
+    child: Card(child:InkWell(
+      onTap:()=>widget.edit(task),
+      borderRadius:BorderRadius.circular(12),
+      child:Padding(padding:const EdgeInsets.all(8),child:Column(
+        crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(task.title,maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(decoration:task.done?TextDecoration.lineThrough:null)),
+          const SizedBox(height:4),
+          Text(time(task),style:Theme.of(context).textTheme.labelSmall),
+        ])),
     )),
   );
 
@@ -115,7 +119,7 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
     final start = offset(first, 1 - first.weekday);
     return GridView.count(
       crossAxisCount: 7, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 4, crossAxisSpacing: 4, childAspectRatio: 1.02,
+      mainAxisSpacing: 4, crossAxisSpacing: 4, mainAxisExtent: 60,
       children: List.generate(42, (index) {
         final date = offset(start, index);
         final selected = dayKey(date) == dayKey(day);
@@ -135,12 +139,12 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
   }
 
   Widget year() => GridView.count(
-    crossAxisCount: 3, childAspectRatio: 1.6, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+    crossAxisCount: MediaQuery.sizeOf(context).width<480?2:3, mainAxisExtent:110, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
     children: List.generate(12, (index) {
       final month = DateTime(day.year, index + 1, 1);
       final prefix = dayKey(month).substring(0, 7);
       final count = widget.controller.tasks.where((t) => t.day.startsWith(prefix)).length;
-      return Card(child: InkWell(onTap: () => setState(() { day = month; mode = 'month'; }), child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(MaterialLocalizations.of(context).formatMonthYear(month), textAlign: TextAlign.center), Text('$count')]))));
+      return Card(child: InkWell(onTap: () => setState(() { day = month; mode = 'month'; }), child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(MaterialLocalizations.of(context).formatMonthYear(month), maxLines:2, overflow:TextOverflow.ellipsis,textAlign: TextAlign.center), Text('$count')]))));
     }),
   );
 

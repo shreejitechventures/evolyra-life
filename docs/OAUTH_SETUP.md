@@ -28,3 +28,5 @@ After generating wrappers and icons, supply only the appropriate public IDs for 
 
 ## Separate Google Calendar authorization
 Enable Calendar API in the same Google Cloud project and add `https://www.googleapis.com/auth/calendar.app.created` to the consent screen. Calendar is authorized only after an already verified Google Drive account connection, with separate in-app confirmation; the returned token identity must match. Calendar uses only app-created dedicated secondary calendars. Windows requests the calendar scope separately over the existing desktop PKCE flow. Google provider verification and physical-device/live account testing are still required.
+
+The browser loads Google Identity Services only after the user selects Google sign-in. An explicit second click requests the token with app-folder access. Android and iOS use their individual platform plugins. Microsoft and Google account tokens remain in memory. The offline launch test fails if an external page request occurs on fresh startup or reload.

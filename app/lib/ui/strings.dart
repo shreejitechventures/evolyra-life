@@ -7,6 +7,13 @@ class Words {
   }
 
   static const _en = {
+    'paper': "Warm paper",
+    'exportNote': "Export note",
+    'exportNoteInfo': "This plain text file includes the note title, date and full text. Save it in a private location.",
+    'eraseLocal': "Erase local planner records",
+    'eraseInfo': "All four workspaces in this vault will be cleared on this device. Unsynced edits will be lost. Other vaults, preferences, exports and cloud copies remain. Sync can restore cloud records. Export an encrypted backup first if needed. Type DELETE to confirm.",
+    'erased': "Local records cleared.",
+    'pauseSyncFirst': "Turn off automatic sync and wait for the current sync to finish.",
     'deviceReminders': "Device reminders",
     'deviceReminderInfo': "Schedule up to 60 alerts for the next 30 days in this workspace. Alerts hide task details and may arrive late.",
     'deviceReminderFailed': "Alerts unavailable. Check device settings.",
@@ -206,6 +213,13 @@ class Words {
     'filterAll':'All', 'filterOpen':'Open', 'filterDone':'Done',
   };
   static const _gu = {
+    'paper': "ગરમ કાગળ",
+    'exportNote': "નોંધ નિકાસ કરો",
+    'exportNoteInfo': "આ સાદી ટેક્સ્ટ ફાઇલમાં નોંધનું શીર્ષક, તારીખ અને સંપૂર્ણ લખાણ છે. તેને ખાનગી જગ્યાએ સાચવો.",
+    'eraseLocal': "સ્થાનિક પ્લાનર રેકોર્ડ કાઢી નાખો",
+    'eraseInfo': "આ ઉપકરણ પર આ વૉલ્ટના ચારેય વર્કસ્પેસ સાફ થશે. સિંક ન કરેલા ફેરફારો ગુમાશે. અન્ય વૉલ્ટ, સેટિંગ, નિકાસ અને ક્લાઉડ નકલો રહેશે. સિંકથી ક્લાઉડ રેકોર્ડ પાછા આવી શકે છે. જરૂર હોય તો પહેલાં એન્ક્રિપ્ટેડ બૅકઅપ લો. ખાતરી કરવા DELETE લખો.",
+    'erased': "સ્થાનિક રેકોર્ડ કાઢી નાખ્યા.",
+    'pauseSyncFirst': "આપમેળે સિંક બંધ કરો અને હાલનું સિંક પૂરું થવા દો.",
     'deviceReminders': "ઉપકરણ પર રિમાઇન્ડર",
     'deviceReminderInfo': "આ વર્કસ્પેસ માટે આવતા ૩૦ દિવસમાં ૬૦ સુધી સૂચનાઓ ગોઠવો. કાર્યની વિગતો દેખાશે નહીં. સૂચનાઓ મોડી આવી શકે છે.",
     'deviceReminderFailed': "સૂચનાઓ ઉપલબ્ધ નથી. ઉપકરણ સેટિંગ તપાસો.",
@@ -405,6 +419,13 @@ class Words {
     'filterAll':'બધાં', 'filterOpen':'બાકી', 'filterDone':'પૂર્ણ',
   };
   static const _hi = {
+    'paper': "कागज़ी रंग",
+    'exportNote': "नोट निर्यात करें",
+    'exportNoteInfo': "इस सादी टेक्स्ट फ़ाइल में नोट का शीर्षक, तारीख और पूरा टेक्स्ट है। इसे निजी स्थान पर सहेजें।",
+    'eraseLocal': "स्थानीय प्लानर रिकॉर्ड मिटाएँ",
+    'eraseInfo': "इस डिवाइस पर इस वॉल्ट के चारों कार्यक्षेत्र खाली होंगे। बिना सिंक के बदलाव खो जाएँगे। अन्य वॉल्ट, सेटिंग, निर्यात और क्लाउड प्रतियाँ बचेंगी। सिंक से क्लाउड रिकॉर्ड वापस आ सकते हैं। ज़रूरत हो तो पहले एन्क्रिप्टेड बैकअप लें। पुष्टि के लिए DELETE लिखें।",
+    'erased': "स्थानीय रिकॉर्ड मिटाए गए।",
+    'pauseSyncFirst': "स्वचालित सिंक बंद करें और चल रहे सिंक को पूरा होने दें।",
     'deviceReminders': "डिवाइस रिमाइंडर",
     'deviceReminderInfo': "इस कार्यक्षेत्र में अगले 30 दिनों के लिए अधिकतम 60 सूचनाएँ। कार्य का विवरण छिपा रहेगा। सूचनाएँ देर से आ सकती हैं।",
     'deviceReminderFailed': "सूचनाएँ उपलब्ध नहीं हैं। डिवाइस सेटिंग जाँचें।",

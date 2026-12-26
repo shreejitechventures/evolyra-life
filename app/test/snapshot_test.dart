@@ -10,6 +10,20 @@ PlannerTask task(String id, {Workspace workspace = Workspace.personal, String ti
     PlannerTask(id: id, workspace: workspace, title: title, day: '2027-01-01');
 
 void main() {
+  test('local erasure rejects stale review and forgets cloud merge base',()async{
+    final store=PlannerStore(await newDatabaseFactoryMemory().openDatabase('erase'),accountKey:'vault');
+    try{
+      final original=PlannerSnapshot([task('a')]);
+      await store.applySync('vault',PlannerSnapshot([]),original,'remote');
+      await store.writeTask(task('b',workspace:Workspace.business));
+      await expectLater(store.eraseLocalRecords(original),throwsStateError);
+      expect((await store.readTasks()).length,2);
+      expect(await store.syncCheckpoint('vault'),'remote');
+      await store.eraseLocalRecords(await store.readSnapshot());
+      expect(await store.readTasks(),isEmpty);
+      expect(await store.syncCheckpoint('vault'),isNull);
+    }finally{await store.close();}
+  });
   test('snapshot contains both workspaces, and rejects invalid records', () {
     final snapshot = PlannerSnapshot([task('a'), task('b', workspace: Workspace.business)]);
     final decoded = PlannerSnapshot.fromMap(snapshot.toMap());

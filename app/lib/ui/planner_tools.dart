@@ -177,6 +177,19 @@ class _EntryScreenState extends State<EntryScreen> {
     ).toList());
   });
 
+  Future<void> exportNote(PlannerEntry entry) async {
+    final accepted=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text(t('exportNote')),content:Text(t('exportNoteInfo')),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(t('cancel'))),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(t('exportNote')))]));
+    if(accepted!=true||!mounted)return;
+    await perform(()async{
+      final contents=[entry.title,entry.day,'',entry.detail].join('\n');
+      await FilePicker.platform.saveFile(fileName:'Evolyra-Life-Note-'+entry.day+'.txt',
+        bytes:Uint8List.fromList(utf8.encode(contents)));
+    });
+  }
+
   Widget entryCard(PlannerEntry entry) {
     final today = DateTime.now();
     final shown = entry.detail.trim();
@@ -194,10 +207,12 @@ class _EntryScreenState extends State<EntryScreen> {
         ]))),
         PopupMenuButton<String>(onSelected: (choice) {
           if (choice == 'edit') edit(entry);
+          if (choice == 'exportNote') exportNote(entry);
           if (choice == 'delete') remove(entry);
           if (choice == 'copy') Clipboard.setData(ClipboardData(text: '${entry.title}\n${entry.detail}'));
         }, itemBuilder: (context) => [
           PopupMenuItem(value: 'edit', child: Text(t('edit'))),
+          if(kind==EntryKind.notes)PopupMenuItem(value:'exportNote',child:Text(t('exportNote'))),
           if (kind == EntryKind.notes || kind == EntryKind.journal || kind == EntryKind.inbox) PopupMenuItem(value: 'copy', child: Text(t('copy'))),
           PopupMenuItem(value: 'delete', child: Text(t('delete'))),
         ]),
@@ -268,6 +283,7 @@ class _EntryEditorState extends State<EntryEditor> {
   late DateTime date = DateTime.tryParse(widget.entry?.day ?? '') ?? DateTime.now();
   late String category = widget.entry?.category.isNotEmpty == true ? widget.entry!.category : (categories.isEmpty ? '' : categories.first);
   late String image = widget.entry?.attachment ?? '';
+  late int alertMinute = widget.entry?.alertMinute ?? -1;
   late String relatedId = widget.entry?.relatedId ?? '';
   EntryKind get kind => widget.kind;
   Words get t => widget.t;
@@ -318,6 +334,13 @@ class _EntryEditorState extends State<EntryEditor> {
         final chosen = await showDatePicker(context: context, initialDate: date, firstDate: DateTime(2000), lastDate: DateTime(2100));
         if (chosen != null && mounted) setState(() => date = chosen);
       }),
+      if(kind==EntryKind.habits||kind==EntryKind.countdowns)Wrap(crossAxisAlignment:WrapCrossAlignment.center,children:[
+        OutlinedButton.icon(icon:const Icon(Icons.notifications_none),label:Text(alertMinute<0?t('reminders'):TimeOfDay(hour:alertMinute~/60,minute:alertMinute%60).format(context)),onPressed:()async{
+          final chosen=await showTimePicker(context:context,initialTime:alertMinute<0?const TimeOfDay(hour:9,minute:0):TimeOfDay(hour:alertMinute~/60,minute:alertMinute%60));
+          if(chosen!=null&&mounted)setState(()=>alertMinute=chosen.hour*60+chosen.minute);
+        }),
+        if(alertMinute>=0)IconButton(tooltip:t('delete'),icon:const Icon(Icons.close),onPressed:()=>setState(()=>alertMinute=-1)),
+      ]),
       if (categories.isNotEmpty) DropdownButtonFormField<String>(initialValue: categories.contains(category) ? category : categories.first, decoration: InputDecoration(labelText: t('category')), items: categories.map((c) => DropdownMenuItem(value: c, child: Text(t(c)))).toList(), onChanged: (v) { if (v != null) setState(() => category = v); }),
       if (quantity) TextFormField(controller: value, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t('value')), validator: numeric),
       if (hasTarget) TextFormField(controller: target, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t('target')), validator: numeric),
@@ -332,7 +355,7 @@ class _EntryEditorState extends State<EntryEditor> {
     actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))), FilledButton(onPressed: () {
       if (!form.currentState!.validate()) return;
       final original = widget.entry ?? PlannerEntry(id: newId(), workspace: widget.workspace, kind: kind, title: '', day: dayKey(date), state: kind == EntryKind.projects ? 'todo' : 'active');
-      Navigator.pop(context, original.copyWith(title: title.text.trim(), detail: detail.text.trim(), day: dayKey(date), category: category, value: quantity ? double.parse(value.text) : 0, target: hasTarget ? double.parse(target.text) : 0, unit: unit.text.trim().toUpperCase(), checklist: items, relatedId: relatedId, attachment: image));
+      Navigator.pop(context, original.copyWith(title: title.text.trim(), detail: detail.text.trim(), day: dayKey(date), category: category, value: quantity ? double.parse(value.text) : 0, target: hasTarget ? double.parse(target.text) : 0, unit: unit.text.trim().toUpperCase(), checklist: items, relatedId: relatedId, attachment: image, alertMinute:alertMinute));
     }, child: Text(t('save')))],
   );
 }

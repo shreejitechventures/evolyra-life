@@ -114,6 +114,19 @@ with tempfile.TemporaryDirectory() as scratch:
     if win.exists():
         win.write_text(win.read_text(encoding="utf-8").replace('L"evolyra_life"', 'L"Evolyra Life"'), encoding="utf-8")
 
+    # The notification plugin still uses the legacy coroutine API on MSVC.
+    # Keep this compatibility flag local to that plugin, not the application.
+    cmake = app / 'windows' / 'CMakeLists.txt'
+    if cmake.exists():
+        config = cmake.read_text(encoding='utf-8')
+        if '_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS' not in config:
+            config += '''
+if(MSVC AND TARGET flutter_local_notifications_windows)
+  target_compile_definitions(flutter_local_notifications_windows PRIVATE _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+endif()
+'''
+            cmake.write_text(config, encoding='utf-8')
+
     # Generate only the platform launcher icons present in this build.
     selected = set(args.platforms)
     flag = lambda name: "true" if name in selected else "false"

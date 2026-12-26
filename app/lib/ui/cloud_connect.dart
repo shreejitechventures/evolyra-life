@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import '../core/cloud_backup.dart';
@@ -37,9 +37,8 @@ class CloudConnectScreen extends StatefulWidget {
 class _CloudConnectScreenState extends State<CloudConnectScreen>{
   static Future<void>? _googleInitialization;
   bool busy=false, googleReady=false;
-  GoogleSignInAccount? googleUser;
+  GoogleSignInUserData? googleUser;
   DeviceAuthorization? challenge;
-  StreamSubscription<GoogleSignInAuthenticationEvent>? googleEvents;
   AuthCancellation? cancellation;
   Words get t=>widget.t;
   bool get desktopPlatform=>!kIsWeb&&defaultTargetPlatform==TargetPlatform.windows;
@@ -52,7 +51,6 @@ class _CloudConnectScreenState extends State<CloudConnectScreen>{
 
   @override void dispose(){
     cancellation?.cancel();
-    unawaited(googleEvents?.cancel()??Future<void>.value());
     super.dispose();
   }
 
@@ -69,7 +67,7 @@ class _CloudConnectScreenState extends State<CloudConnectScreen>{
     finally{if(mounted)setState((){busy=false;challenge=null;});cancellation=null;}
   }
 
-  Future<void> _finish(String token, CloudProvider provider,http.Client client,AuthCancellation cancel,{GoogleSignInAccount? expected}) async{
+  Future<void> _finish(String token, CloudProvider provider,http.Client client,AuthCancellation cancel,{GoogleSignInUserData? expected}) async{
     final transport=await CloudBackupClient.open(client:client,provider:provider,accessToken:token);
     if(expected!=null&&transport.identity.subject!=expected.id){
       transport.close();throw const OAuthFailure('The provider returned a different account.');
@@ -83,24 +81,48 @@ class _CloudConnectScreenState extends State<CloudConnectScreen>{
     ));
     if(agreed!=true||!mounted||cancel.cancelled){
       transport.close();
-      if(expected!=null){try{await GoogleSignIn.instance.signOut();}catch(_){}}
+      if(expected!=null){try{await GoogleSignInPlatform.instance.signOut(const SignOutParams());}catch(_){}}
       return;
     }
     Future<String> calendarAuthorization(AuthCancellation c) async{
+      if(kIsWeb)return google_button.requestGoogle(GoogleCalendarClient.scopes,c);
       if(expected!=null){
-        final authorization=await expected.authorizationClient.authorizeScopes(GoogleCalendarClient.scopes);
-        c.check();return authorization.accessToken;
+        final token=await _nativeToken(expected,GoogleCalendarClient.scopes);
+        c.check();return token;
       }
       final authClient=http.Client();
       try{return await desktop.authorizeDesktopGoogle(OAuthConfiguration.googleDesktop,
         (uri)=>launchUrl(uri,mode:LaunchMode.externalApplication),c,authClient,calendar:true);}
       finally{authClient.close();}
     }
-    Navigator.pop(context,CloudConnection(transport,providerSignOut:expected==null?null:()=>GoogleSignIn.instance.signOut(),
+    Navigator.pop(context,CloudConnection(transport,providerSignOut:expected==null?null:()=>GoogleSignInPlatform.instance.signOut(const SignOutParams()),
       authorizeCalendar:provider==CloudProvider.googleDrive?calendarAuthorization:null));
   }
 
+  static Future<String> _nativeToken(GoogleSignInUserData user,List<String> scopes) async {
+    final response=await GoogleSignInPlatform.instance.clientAuthorizationTokensForScopes(
+      ClientAuthorizationTokensForScopesParameters(request:AuthorizationRequestDetails(
+        scopes:scopes,userId:user.id,email:user.email,promptIfUnauthorized:true)));
+    if(response==null)throw const OAuthFailure('Authorization declined.');
+    return response.accessToken;
+  }
   Future<void> startGoogle() async {
+    if(kIsWeb){
+      await _run((cancel)async{
+        if(!googleReady){
+          await google_button.prepareGoogle();
+          cancel.check();
+          if(mounted)setState(()=>googleReady=true);
+          return;
+        }
+        final token=await google_button.requestGoogle(CloudBackupClient.googleScopes,cancel);
+        cancel.check();
+        final client=http.Client();
+        try{await _finish(token,CloudProvider.googleDrive,client,cancel);}
+        catch(_){client.close();rethrow;}
+      });
+      return;
+    }
     if(desktopPlatform){
       await _run((cancel)async{
         final client=http.Client();bool transferred=false;
@@ -113,24 +135,15 @@ class _CloudConnectScreenState extends State<CloudConnectScreen>{
       return;
     }
     await _run((cancel)async{
-      _googleInitialization??=GoogleSignIn.instance.initialize(
-        clientId:kIsWeb?OAuthConfiguration.googleWeb:defaultTargetPlatform==TargetPlatform.iOS?OAuthConfiguration.googleIos:null,
-        serverClientId:!kIsWeb&&defaultTargetPlatform==TargetPlatform.android?OAuthConfiguration.googleWeb:null,
-      );
-      await _googleInitialization;
+      final sdk=GoogleSignInPlatform.instance;
+      _googleInitialization??=sdk.init(InitParameters(
+        clientId:defaultTargetPlatform==TargetPlatform.iOS?OAuthConfiguration.googleIos:null,
+        serverClientId:defaultTargetPlatform==TargetPlatform.android?OAuthConfiguration.googleWeb:null,
+      ));
+      try{await _googleInitialization;}catch(_){_googleInitialization=null;rethrow;}
       cancel.check();
-      if(!mounted)return;
-      await googleEvents?.cancel();
-      googleEvents=GoogleSignIn.instance.authenticationEvents.listen((event){
-        if(!mounted)return;
-        if(event is GoogleSignInAuthenticationEventSignIn)setState(()=>googleUser=event.user);
-        if(event is GoogleSignInAuthenticationEventSignOut)setState(()=>googleUser=null);
-      },onError:(_)=>notice(t('cloudAuthError')));
-      setState(()=>googleReady=true);
-      if(GoogleSignIn.instance.supportsAuthenticate()){
-        final account=await GoogleSignIn.instance.authenticate(scopeHint:CloudBackupClient.googleScopes);
-        if(mounted&&!cancel.cancelled)setState(()=>googleUser=account);
-      }
+      final auth=await sdk.authenticate(const AuthenticateParameters(scopeHint:CloudBackupClient.googleScopes));
+      if(mounted&&!cancel.cancelled)setState(()=>googleUser=auth.user);
     });
   }
   Future<void> authorizeGoogle() async {
@@ -139,9 +152,9 @@ class _CloudConnectScreenState extends State<CloudConnectScreen>{
     await _run((cancel)async{
       final client=http.Client();bool transferred=false;
       try{
-        final authorization=await account.authorizationClient.authorizeScopes(CloudBackupClient.googleScopes);
+        final token=await _nativeToken(account,CloudBackupClient.googleScopes);
         cancel.check();
-        await _finish(authorization.accessToken,CloudProvider.googleDrive,client,cancel,expected:account);
+        await _finish(token,CloudProvider.googleDrive,client,cancel,expected:account);
         transferred=true;
       }finally{if(!transferred)client.close();}
     });
@@ -177,8 +190,8 @@ class _CloudConnectScreenState extends State<CloudConnectScreen>{
         else if(googleUser!=null)...[
           Text(googleUser!.email),const SizedBox(height:8),
           FilledButton(onPressed:busy?null:authorizeGoogle,child:Text(t('cloudGrant'))),
-          TextButton(onPressed:busy?null:()async{try{await GoogleSignIn.instance.signOut();if(mounted)setState(()=>googleUser=null);}catch(_){notice(t('cloudAuthError'));}},child:Text(t('cloudChangeAccount')))
-        ]else if(kIsWeb&&googleReady)google_button.googleSignInButton()
+          TextButton(onPressed:busy?null:()async{try{await GoogleSignInPlatform.instance.signOut(const SignOutParams());if(mounted)setState(()=>googleUser=null);}catch(_){notice(t('cloudAuthError'));}},child:Text(t('cloudChangeAccount')))
+        ]else if(kIsWeb&&googleReady)FilledButton(onPressed:busy?null:startGoogle,child:Text(t('cloudGrant')))
         else FilledButton.icon(onPressed:busy?null:startGoogle,icon:const Icon(Icons.login),label:Text(t('cloudSignIn'))),
       ]))),
       const SizedBox(height:12),

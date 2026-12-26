@@ -206,5 +206,17 @@ class PlannerStore {
     await _tasks.record(updated.id).put(txn,updated.toMap());
   });
 
+  /// Forget local records and their merge base atomically. Without the old
+  /// checkpoint the missing rows cannot turn into cloud deletions.
+  Future<void> eraseLocalRecords(PlannerSnapshot expected)=>db.transaction((txn)async{
+    final tasks=await _tasks.find(txn),entries=await _entries.find(txn);
+    final current=PlannerSnapshot(tasks.map((r)=>PlannerTask.fromMap(r.value)).toList(),
+        entries.map((r)=>PlannerEntry.fromMap(r.value)).toList());
+    if(canonicalSnapshot(current)!=canonicalSnapshot(expected))throw StateError('Records changed during review.');
+    await _tasks.delete(txn);
+    await _entries.delete(txn);
+    await _syncState.delete(txn);
+  });
+
   Future<void> close() => db.close();
 }

@@ -1,3 +1,4 @@
+import 'package:evolyra_life/core/entry.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:evolyra_life/core/models.dart';
 import 'package:evolyra_life/core/snapshot.dart';
@@ -36,5 +37,13 @@ void main(){
     expect(upcomingReminderTimes([task.copyWith(startMinutes:-1)],now),isEmpty);
     expect(Preferences.fromMap({}).deviceReminders,isFalse);
     expect(Preferences.fromMap(const Preferences(deviceReminders:true).toMap()).deviceReminders,isTrue);
+  });
+  test('habit alarms skip logged days and weekends, countdown fires once',(){
+    const habit=PlannerEntry(id:'h',workspace:Workspace.personal,kind:EntryKind.habits,title:'Practice',day:'2027-01-01',category:'weekdays',alertMinute:540,logs:['2027-01-01']);
+    const countdown=PlannerEntry(id:'c',workspace:Workspace.personal,kind:EntryKind.countdowns,title:'Launch',day:'2027-01-02',alertMinute:600);
+    final plan=upcomingReminderTimes([],DateTime(2027,1,1),entries:[habit,countdown],horizon:const Duration(days:4));
+    expect(plan,[DateTime(2027,1,2,10).toUtc(),DateTime(2027,1,4,9).toUtc()]);
+    expect(PlannerSnapshot.fromMap(PlannerSnapshot([],[habit]).toMap()).entries.single.alertMinute,540);
+    expect(()=>PlannerSnapshot.validateEntry(habit.copyWith(alertMinute:1440)),throwsFormatException);
   });
 }

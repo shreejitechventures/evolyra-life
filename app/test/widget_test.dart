@@ -24,11 +24,16 @@ void main() {
     try {
       await tester.pumpWidget(EvolyraApp(controller: controller));
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       expect(find.text('Evolyra Life'), findsOneWidget);
       expect(find.text('Test task'), findsOneWidget);
       await tester.tap(find.text('Settings').last);
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       expect(find.text('Privacy & data'), findsOneWidget);
+      tester.view.physicalSize = const Size(320, 700);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     } finally {
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(() async => controller.store.close());

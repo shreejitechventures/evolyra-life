@@ -62,11 +62,19 @@ class _HomeState extends State<Home> {
         title: Row(mainAxisSize: MainAxisSize.min, children: [
           ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.asset('assets/brand/app-icon.png', width: 34, height: 34)),
           const SizedBox(width: 10),
-          const Text('Evolyra Life', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Flexible(child: Text('Evolyra Life', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700))),
         ]),
         actions: [
           if (wide) Padding(padding: const EdgeInsets.all(12), child: Center(child: Text(t('localMode'), style: Theme.of(context).textTheme.labelMedium))),
-          Padding(padding: const EdgeInsets.only(right: 8), child: DropdownButtonHideUnderline(child: DropdownButton<Workspace>(
+          if (constraints.maxWidth < 520)
+            PopupMenuButton<Workspace>(
+              tooltip: '${t('workspace')}: ${t(c.preferences.workspace.name)}',
+              initialValue: c.preferences.workspace,
+              icon: const Icon(Icons.workspaces_outline),
+              onSelected: (workspace) => perform(() => c.updatePreferences(c.preferences.copyWith(workspace: workspace))),
+              itemBuilder: (_) => Workspace.values.map((w) => PopupMenuItem(value: w, child: Text(t(w.name)))).toList(),
+            )
+          else Padding(padding: const EdgeInsets.only(right: 8), child: DropdownButtonHideUnderline(child: DropdownButton<Workspace>(
             value: c.preferences.workspace,
             onChanged: (workspace) {
               if (workspace != null) perform(() => c.updatePreferences(c.preferences.copyWith(workspace: workspace)));

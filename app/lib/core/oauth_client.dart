@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:cryptography/cryptography.dart';
 import 'package:http/http.dart' as http;
 import 'cloud_backup.dart';
+import 'google_calendar.dart';
 
 /// Public OAuth client registration. These IDs identify an application and
 /// are not passwords or client secrets. Empty values disable the corresponding UI.
@@ -46,10 +47,10 @@ class PkceRequest {
     final hash = await Sha256().hash(ascii.encode(verifier));
     return PkceRequest._(verifier, base64UrlEncode(hash.bytes).replaceAll('=', ''), _randomUrlSafe(32));
   }
-  Uri googleAuthorization(String clientId, Uri redirect) =>
+  Uri googleAuthorization(String clientId, Uri redirect,{bool calendar=false}) =>
       Uri.https('accounts.google.com','/o/oauth2/v2/auth',{
         'client_id':clientId,'redirect_uri':redirect.toString(),'response_type':'code',
-        'scope':CloudBackupClient.googleScopes.join(' '),
+        'scope':(calendar?GoogleCalendarClient.scopes:CloudBackupClient.googleScopes).join(' '),
         'state':state,'code_challenge':challenge,'code_challenge_method':'S256',
         'access_type':'online','prompt':'select_account',
       });
@@ -112,13 +113,13 @@ class OAuthHttp {
     return token;
   }
 
-  Future<String> exchangeGoogle(String clientId,Uri redirect,PkceRequest pkce,String code) async{
+  Future<String> exchangeGoogle(String clientId,Uri redirect,PkceRequest pkce,String code,{bool calendar=false}) async{
     final response=await _post(Uri.https('oauth2.googleapis.com','/token'),{
       'client_id':clientId,'redirect_uri':redirect.toString(),'grant_type':'authorization_code',
       'code':code,'code_verifier':pkce.verifier,
     });
     if(response.status!=200)throw const OAuthFailure('Google authorization could not be completed. Check the authorized desktop client configuration.');
-    return _accessToken(response.body,'https://www.googleapis.com/auth/drive.appdata');
+    return _accessToken(response.body,calendar?GoogleCalendarClient.scope:'https://www.googleapis.com/auth/drive.appdata');
   }
 
   Future<String> exchangeMicrosoft(String clientId,Uri redirect,PkceRequest pkce,String code) async{

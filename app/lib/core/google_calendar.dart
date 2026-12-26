@@ -20,6 +20,7 @@ class CalendarSlot{
     final date=DateTime.parse(day);
     if(minute<0)return {'summary':title,'start':{'date':day},'end':{'date':dayKey(DateTime(date.year,date.month,date.day+1))}};
     final start=DateTime(date.year,date.month,date.day,minute~/60,minute%60);
+    if(start.hour!=minute~/60||start.minute!=minute%60)throw const CalendarFailure('This local time does not exist due to a clock change.');
     return {'summary':title,'start':{'dateTime':start.toUtc().toIso8601String()},
       'end':{'dateTime':start.add(Duration(minutes:duration)).toUtc().toIso8601String()}};
   }
@@ -35,8 +36,8 @@ class DedicatedCalendar{
 }
 
 class CalendarEvent{
-  const CalendarEvent._(this.id,this.etag,this.slot);
-  final String id,etag;
+  const CalendarEvent._(this.id,this.etag,this.slot,this.calendarId);
+  final String id,etag,calendarId;
   final CalendarSlot slot;
 }
 class CalendarEvents{
@@ -102,7 +103,7 @@ class GoogleCalendarClient{
     String? page;
     for(var n=0;n<20;n++){
       final response=await _request('GET',_uri(['users','me','calendarList'],{'maxResults':'250','minAccessRole':'owner','showHidden':'true',if(page!=null)'pageToken':page}));
-      final items=response['items'];
+      final items=response['items']??const [];
       if(items is! List)throw const CalendarFailure('Invalid calendar list.');
       for(final item in items){
         if(item is! Map||item['description']!=marker(workspace)||item['primary']==true||item['accessRole']!='owner'||item['id'] is! String)continue;
@@ -124,7 +125,7 @@ class GoogleCalendarClient{
     if(id is! String||!_safeId(id)||map['description']!=marker(workspace))throw const CalendarFailure('Calendar creation could not be verified.');
     final cal=DedicatedCalendar._(id,workspace);_calendars[id]=cal;return cal;
   }
-  CalendarEvent? _event(Object? raw){
+  CalendarEvent? _event(Object? raw,String calendarId){
     if(raw is! Map||raw['status']=='cancelled'||raw['recurrence']!=null||raw['recurringEventId']!=null||
         (raw['attendees']!=null&&(raw['attendees'] is! List||(raw['attendees'] as List).isNotEmpty))||raw['attendeesOmitted']==true||raw['eventType']!=null&&raw['eventType']!='default')return null;
     final id=raw['id'],etag=raw['etag'],title=raw['summary'],start=raw['start'],end=raw['end'];
@@ -146,7 +147,7 @@ class GoogleCalendarClient{
         slot=CalendarSlot(title,dayKey(date),date.hour*60+date.minute,duration);
       }else{return null;}
       PlannerSnapshot.validateTask(slot.apply(const PlannerTask(id:'validation',workspace:Workspace.personal,title:'',day:'2027-01-01')));
-      return CalendarEvent._(id,etag,slot);
+      return CalendarEvent._(id,etag,slot,calendarId);
     }catch(_){return null;}
   }
   Future<CalendarEvents> list(DedicatedCalendar calendar)async{
@@ -157,10 +158,10 @@ class GoogleCalendarClient{
     final ids=<String>{};
     for(var n=0;n<10;n++){
       final map=await _request('GET',_uri(['calendars',calendar.id,'events'],{'maxResults':'250','showDeleted':'false','singleEvents':'false',if(page!=null)'pageToken':page}));
-      final items=map['items'];
+      final items=map['items']??const [];
       if(items is! List)throw const CalendarFailure('Invalid event list.');
       for(final item in items){
-        final event=_event(item);
+        final event=_event(item,calendar.id);
         if(event==null){skipped++;continue;}
         if(!ids.add(event.id))throw const CalendarFailure('Duplicate calendar event.');
         events.add(event);
@@ -177,12 +178,13 @@ class GoogleCalendarClient{
     if(task.workspace!=calendar.workspace||task.done)throw const CalendarFailure('Select an open task in this workspace.');
     PlannerSnapshot.validateTask(task);
     final id=previous?.id??await eventIdForTask(task);
+    if(previous!=null&&previous.calendarId!=calendar.id)throw const CalendarFailure('Event belongs to another calendar.');
     if(previous!=null&&await eventIdForTask(task)!=id&&await taskIdForEvent(calendar,previous)!=task.id)throw const CalendarFailure('Event is linked to another task.');
     final body=CalendarSlot.fromTask(task).payload;
     final response=previous==null
       ?await _request('POST',_uri(['calendars',calendar.id,'events'],{'sendUpdates':'none'}),body:{'id':id,...body})
       :await _request('PATCH',_uri(['calendars',calendar.id,'events',id],{'sendUpdates':'none'}),body:body,etag:previous.etag);
-    final event=_event(response);
+    final event=_event(response,calendar.id);
     if(event==null||event.id!=id)throw const CalendarFailure('The calendar write could not be verified. Refresh before retrying.');
     return event;
   }

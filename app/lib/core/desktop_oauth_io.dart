@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 
 /// Installed desktop app OAuth: use a loopback-only ephemeral HTTP listener
 /// and PKCE. No client secret or external callback server.
-Future<String> authorizeDesktopGoogle(String clientId,Future<bool> Function(Uri) launch,AuthCancellation cancellation,http.Client client) async{
+Future<String> authorizeDesktopGoogle(String clientId,Future<bool> Function(Uri) launch,AuthCancellation cancellation,http.Client client,{bool calendar=false}) async{
   if(!OAuthConfiguration.validGoogle(clientId))throw const OAuthFailure('Google desktop client ID not configured.');
   final pkce=await PkceRequest.generate();
   cancellation.check();
@@ -34,14 +34,14 @@ Future<String> authorizeDesktopGoogle(String clientId,Future<bool> Function(Uri)
     }finally{await response.close();}
   },onError:(_){if(!result.isCompleted)result.completeError(const OAuthFailure('Unable to receive authorization.'));});
   try{
-    final auth=pkce.googleAuthorization(clientId,redirect);
+    final auth=pkce.googleAuthorization(clientId,redirect,calendar:calendar);
     if(!await launch(auth))throw const OAuthFailure('Unable to open the system browser.');
     final code=await Future.any<String>([
       result.future,
       cancellation.whenCancelled.then<String>((_)=>throw const OAuthFailure('Authorization cancelled.')),
     ]).timeout(const Duration(minutes:4),onTimeout:()=>throw const OAuthFailure('Authorization timed out.'));
     cancellation.check();
-    final token=await OAuthHttp(client).exchangeGoogle(clientId,redirect,pkce,code);
+    final token=await OAuthHttp(client).exchangeGoogle(clientId,redirect,pkce,code,calendar:calendar);
     cancellation.check();
     return token;
   }finally{await subscription.cancel();await server.close(force:true);}

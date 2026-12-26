@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/controller.dart';
 import '../core/models.dart';
 import 'strings.dart';
+import 'calendar_exchange_screen.dart';
 
 typedef AddScheduled = Future<void> Function(DateTime day, int minute);
 
@@ -50,6 +51,9 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
     final local = MaterialLocalizations.of(context);
     return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 100), children: [
       Row(children: [Expanded(child: Text(t('calendar'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold))), FilledButton.tonalIcon(onPressed: () => setState(() => day = DateTime.now()), icon: const Icon(Icons.today), label: Text(t('today')))]),
+      Align(alignment:Alignment.centerLeft,child:TextButton.icon(
+        onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CalendarExchangeScreen(controller:widget.controller,day:day))),
+        icon:const Icon(Icons.swap_horiz),label:Text(t('icsExchange')))),
       const SizedBox(height: 12),
       Wrap(spacing: 6, children: ['day','threeDays','week','month','year','timeline'].map((v) => ChoiceChip(label: Text(t(v)), selected: mode == v, onSelected: (_) => setState(() => mode = v))).toList()),
       const SizedBox(height: 10),

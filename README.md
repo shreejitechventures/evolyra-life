@@ -25,6 +25,7 @@ One place for daily planning, goals, habits, projects, focus, calendars, notes, 
 - [Advertising and privacy design](docs/ADS_AND_PRIVACY.md)
 - [Brand guidelines](docs/BRAND.md)
 - [User-owned backup and sync](docs/USER_OWNED_SYNC.md)
+- [Offline calendar file exchange](docs/CALENDAR_EXCHANGE.md)
 - [Development/build guide](docs/BUILD.md)
 - [Development roadmap](ROADMAP.md)
 - [Contribution guide](CONTRIBUTING.md)

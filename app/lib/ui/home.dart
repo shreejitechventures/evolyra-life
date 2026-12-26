@@ -4,6 +4,7 @@ import '../core/models.dart';
 import '../core/entry.dart';
 import '../core/quick_capture.dart';
 import 'strings.dart';
+import 'sponsor_card.dart';
 import 'calendar.dart';
 import 'planner_tools.dart';
 import 'backup_panel.dart';
@@ -174,6 +175,7 @@ class _HomeState extends State<Home> {
       section(t('todayPlan')),
       if (rest.isEmpty && top.isEmpty) emptyState(),
       ...rest.map(taskTile),
+      SponsorCard(t:t,enabled:c.preferences.sponsorsEnabled,dismiss:()=>perform(()=>c.updatePreferences(c.preferences.copyWith(sponsorsEnabled:false)))),
     ]);
   }
 
@@ -263,6 +265,7 @@ class _HomeState extends State<Home> {
     ])),
     const SizedBox(height: 20),
     section(t('privacy')),
+    Card(child:SwitchListTile(title:Text(t('sponsorSetting')),subtitle:Text(t('sponsorSettingInfo')),value:c.preferences.sponsorsEnabled,onChanged:(value)=>perform(()=>c.updatePreferences(c.preferences.copyWith(sponsorsEnabled:value))))),
     Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [const Icon(Icons.lock_outline), const SizedBox(width: 10), Expanded(child: Text(widget.cloud == null ? t('localMode') : t('cloudAccount'), style: Theme.of(context).textTheme.titleMedium))]),
       const SizedBox(height: 12),

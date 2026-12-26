@@ -168,5 +168,20 @@ class PlannerStore {
     for(final slot in proposed){await _tasks.record(slot.task.id).put(txn,slot.task.copyWith(startMinutes:slot.start).toMap());}
   });
 
+  /// Calendar import never replaces an existing task, even if a sync arrived
+  /// while the review dialog was open.
+  Future<int> importCalendar(Workspace workspace,List<PlannerTask> selected) => db.transaction((txn) async {
+    final rawPrefs=await _preferences.record('local').get(txn);
+    final prefs=rawPrefs==null?const Preferences():Preferences.fromMap(rawPrefs);
+    if(prefs.workspace!=workspace||selected.any((t)=>t.workspace!=workspace||!t.id.startsWith('ics-')))throw StateError('Calendar workspace changed.');
+    PlannerSnapshot.validateTasks(selected);
+    final current=(await _tasks.find(txn)).map((r)=>PlannerTask.fromMap(r.value)).toList();
+    final ids=current.map((t)=>t.id).toSet();
+    final additions=selected.where((t)=>!ids.contains(t.id)).toList();
+    PlannerSnapshot.validateTasks([...current,...additions]);
+    for(final task in additions){await _tasks.record(task.id).put(txn,task.toMap());}
+    return additions.length;
+  });
+
   Future<void> close() => db.close();
 }

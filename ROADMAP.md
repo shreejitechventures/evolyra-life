@@ -13,7 +13,7 @@ Phases require passing tests and documented manual acceptance; do not label a ca
 | 07 | Projects, Kanban, notes/wiki | CRUD, board moves and search |
 | 08 | Journal, wellness, finance, routines | Data separation and privacy checks |
 | 09 | Business, student and family modes | Workspace access boundaries and functional templates |
-| 10 | Optional accounts and sync | Idempotency, conflict resolution, isolation, delete/export |
+| 10 | User-owned encrypted backup and sync | Direct Google Drive/OneDrive authorization, idempotency, conflict resolution, identity isolation, delete/export |
 | 11 | Calendar provider integration | Consent, two-way change handling and disconnect |
 | 12 | Optional AI providers | No key required; key safety, review/undo, rate limit and fallback |
 | 13 | Notebook, stylus and PDF planner | Device capability and PDF hyperlink/export checks |

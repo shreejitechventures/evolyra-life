@@ -61,7 +61,7 @@ class _HomeState extends State<Home> {
   Widget paperBook(Widget content){
     final scheme=Theme.of(context).colorScheme;
     return Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(color:scheme.surface,borderRadius:BorderRadius.circular(18),
-      border:Border.all(color:[const Color(0xff315e4a),const Color(0xffa97d2c),const Color(0xff283b62),const Color(0xff9e5366),const Color(0xff706392),const Color(0xff416c91),const Color(0xff5f743f),const Color(0xff555b63)][c.preferences.cover],width:3),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.10),blurRadius:10,offset:const Offset(0,5))]),child:content);
+      border:Border.all(color:[const Color(0xff315e4a),const Color(0xffa97d2c),const Color(0xff283b62),const Color(0xff9e5366),const Color(0xff706392),const Color(0xff416c91),const Color(0xff5f743f),const Color(0xff555b63)][c.preferences.cover],width:3),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.10),blurRadius:10,offset:const Offset(0,5))]),child:Material(color:scheme.surface,child:content));
   }
   int filter = 0;
   String search = '';

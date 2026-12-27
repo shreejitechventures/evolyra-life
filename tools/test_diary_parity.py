@@ -23,6 +23,23 @@ def submit(p):
 def tab(p,name):
     click(p,'tab:'+name)
     assert p.locator('.tab[aria-current]').inner_text()==name
+def guest(p):
+    p.locator('[data-a="welcomeGuest"]').wait_for()
+    click(p,'welcomeGuest')
+    p.locator('.nav .tab').first.wait_for()
+def show_welcome(p):
+    tab(p,'Settings');click(p,'welcomeHome')
+    p.locator('[data-a="welcomeGuest"]').wait_for()
+def account(p,email,password,create=False,copy=False):
+    click(p,'welcomeCreate' if create else 'welcomeSignIn')
+    f=p.locator('#accountForm')
+    f.locator('[name=email]').fill(email)
+    f.locator('[name=password]').fill(password)
+    if create:
+        f.locator('[name=confirm]').fill(password)
+        if copy:f.locator('[name=copy]').check()
+    f.locator('[type=submit]').click()
+    p.locator('[data-a="welcomeOpen"]').wait_for()
 def snapshot(p):
     return p.evaluate('diaryStorage.pending().then(()=>diaryStorage.read())')
 def shape(p):
@@ -48,7 +65,13 @@ def run():
                 ref=context.new_page();p=context.new_page();errors=[]
                 p.on('pageerror',lambda e:errors.append(str(e)))
                 ref.goto(oldurl);ref.locator('.nav .tab').first.wait_for()
-                p.goto(url);p.locator('.nav .tab').first.wait_for()
+                p.goto(url);p.locator('.welcomeCovers').wait_for()
+                assert p.locator('.welcomeCover').count()==8
+                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+2')
+                p.screenshot(path=str(out/f'{label}-welcome.png'),full_page=True)
+                click(p,'welcomeCover:4')
+                guest(p)
+                assert snapshot(p)['cover']==4 and snapshot(p)['theme']=='Lavender'
                 assert len(snapshot(p)['tasks'])==0
                 tab(p,'Settings');click(p,'reset');submit(p)
                 # Sample mode must preserve page geometry and exact function markup,
@@ -63,7 +86,7 @@ def run():
             # Functional tests, including same-source features and persistent data.
             context=browser.new_context(viewport={'width':390,'height':844},accept_downloads=True)
             p=context.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
-            p.goto(url);p.locator('.nav .tab').first.wait_for()
+            p.goto(url);guest(p)
             today=snapshot(p)['day']
             click(p,'priority');fill(p,'title','Test personal priority');submit(p)
             p.locator('[data-task]').first.check()
@@ -110,13 +133,51 @@ def run():
                 tab(p,'Settings');click(p,'restore');p.locator('#backupForm [type=file]').set_input_files(str(file));p.locator('#backupForm [type=password]').fill('diary-test-password');p.locator('#backupForm button').click();p.locator('#modal').wait_for(state='hidden')
                 assert snapshot(p)['memories'][0]['story']=='Private story'
             # Offline startup: cached executable code, local photos and notes.
-            p.evaluate('navigator.serviceWorker.ready');p.reload();p.locator('.nav .tab').first.wait_for()
-            context.set_offline(True);p.reload();p.locator('.nav .tab').first.wait_for()
+            p.evaluate('navigator.serviceWorker.ready');p.reload();guest(p)
+            context.set_offline(True);p.reload();guest(p)
             tab(p,'Memories');assert p.get_by_text('Memory test',exact=True).count()==1
             assert snapshot(p)['tasks'][0]['title']=='Test personal priority'
+            # New accounts can be created and unlocked entirely offline. Guest
+            # storage and separate emails must not expose a private diary.
+            show_welcome(p)
+            account(p,'alice@example.test','alice-private-vault-123',create=True,copy=True)
+            p.screenshot(path=str(out/'phone-account-unlocked.png'),full_page=True)
+            click(p,'welcomeOpen');p.locator('.nav .tab').first.wait_for()
+            tab(p,'Memories');assert p.get_by_text('Memory test',exact=True).count()==1
+            tab(p,'Today');click(p,'task');fill(p,'title','Account-only private task');submit(p)
+            assert any(x['title']=='Account-only private task' for x in snapshot(p)['tasks'])
+            record=p.evaluate("""async()=>{const d=await new Promise((res,rej)=>{const r=indexedDB.open('evolyra-life-diary-v3',1);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});const rec=await new Promise(res=>{const r=d.transaction('planner').objectStore('planner').get('account:alice@example.test');r.onsuccess=()=>res(r.result)});d.close();return {keys:Object.keys(rec).sort(),ciphertext:new TextDecoder().decode(rec.data),salt:rec.salt.length,iv:rec.iv.length}}""")
+            assert record['keys']==['data','iv','salt','version'] and record['salt']==16 and record['iv']==12
+            assert 'Account-only private task' not in record['ciphertext']
+            show_welcome(p)
+            click(p,'welcomeSignIn');p.locator('#accountForm [name=email]').fill('alice@example.test');p.locator('#accountForm [name=password]').fill('incorrect-password-123')
+            p.locator('#accountForm [type=submit]').click()
+            p.get_by_text('Unable to unlock. Check the email and password on this device.',exact=True).wait_for()
+            click(p,'close')
+            guest(p);assert not any(x['title']=='Account-only private task' for x in snapshot(p)['tasks'])
+            show_welcome(p)
+            account(p,'bob@example.test','bob-private-vault-123',create=True)
+            click(p,'welcomeOpen');p.locator('.nav .tab').first.wait_for()
+            assert not snapshot(p)['tasks']
+            show_welcome(p)
+            p.reload();p.locator('[data-a="welcomeSignIn"]').wait_for()
+            assert p.locator('.nav .tab').count()==0
+            account(p,'alice@example.test','alice-private-vault-123')
+            assert p.get_by_text('alice@example.test',exact=True).count()==1
+            click(p,'welcomeBackup');p.locator('#backupForm [type=password]').fill('portable-backup-pass')
+            with p.expect_download() as private_backup:
+                p.locator('#backupForm button').click()
+            with tempfile.TemporaryDirectory() as tmp:
+                file=Path(tmp)/private_backup.value.suggested_filename;private_backup.value.save_as(file)
+                assert b'Account-only private task' not in file.read_bytes()
+                click(p,'welcomeHome');p.locator('[data-a="welcomeGuest"]').wait_for()
+                click(p,'welcomeRestore');p.locator('#backupForm [type=file]').set_input_files(str(file));p.locator('#backupForm [type=password]').fill('portable-backup-pass')
+                p.locator('#backupForm button').click();p.locator('#modal').wait_for(state='hidden')
+                guest(p)
+                assert any(x['title']=='Account-only private task' for x in snapshot(p)['tasks'])
             assert not errors,errors
             context.close();browser.close()
-        print('PASS: 45 screen checks, approved sample HTML parity, functional planner/backup/restore, offline restart.')
+        print('PASS: 45 diary section checks, 3 welcome layouts, cover selection, local encrypted account isolation, wrong-password rejection, opening-screen backup/restore, offline restart.')
     finally:
         old.shutdown();new.shutdown()
 if __name__=='__main__':run()

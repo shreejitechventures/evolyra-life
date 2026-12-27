@@ -56,7 +56,7 @@ sealed class DiaryWindow : Form {
             if(smoke)core.NavigationCompleted += async (_,e)=>{
                 if(!e.IsSuccess){Environment.ExitCode=2;Close();return;}
                 for(int i=0;i<30;i++){
-                    string result=await core.ExecuteScriptAsync("document.querySelectorAll('.nav .tab').length");
+                    string result=await core.ExecuteScriptAsync("document.querySelector('[data-a=\"welcomeGuest\"]')?.click(); document.querySelectorAll('.nav .tab').length");
                     if(result=="15"){File.WriteAllText(Path.Combine(Path.GetTempPath(),"evolyra-diary-smoke.txt"),"15 diary tabs loaded");Close();return;}
                     await Task.Delay(300);
                 }

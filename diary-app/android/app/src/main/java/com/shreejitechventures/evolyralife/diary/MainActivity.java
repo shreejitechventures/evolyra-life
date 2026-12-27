@@ -20,7 +20,7 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String ORIGIN = "https://" + HOST;
     private static final int PICK = 10, SAVE = 11;
-    private static final Set<String> ASSETS = new HashSet<>(Arrays.asList("index.html","app.js","art.js","diary.js","ink.js","storage.js","style.css","diary.css","logo.png","icon-192.png","icon-512.png","OpenSans-Regular.ttf","OpenSans-Semibold.ttf","OpenSans-Bold.ttf","manifest.webmanifest","sw.js"));
+    private static final Set<String> ASSETS = new HashSet<>(Arrays.asList("index.html","app.js","art.js","diary.js","ink.js","storage.js","welcome.js","welcome.css","style.css","diary.css","logo.png","icon-192.png","icon-512.png","OpenSans-Regular.ttf","OpenSans-Semibold.ttf","OpenSans-Bold.ttf","manifest.webmanifest","sw.js"));
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private File pending;

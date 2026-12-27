@@ -39,8 +39,8 @@ Apache-2.0 is the proposed project license; confirm before public release. The g
 
 © 2026 Shreeji Tech Ventures.
 
-## New exact-diary interface (0.3.0 RC)
+## Exact diary interface (0.4.0 RC)
 The approved demo now runs directly from a single shared working frontend in
 [`diary-app/www`](diary-app/www). Android and Windows have thin offline native hosts;
-web and iPad browser use the same files. [Diary release notes](diary-app/RELEASE.md).
+web and iPad browser use the same files. Choose a cover, open a private local account or guest diary, and restore an encrypted personal backup from the opening screen. [Diary release notes](diary-app/RELEASE.md).
 The existing Flutter app in `app/` is preserved to protect already-installed vaults.

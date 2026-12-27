@@ -32,11 +32,11 @@ jobs:
           path: diary-qa/
           if-no-files-found: ignore
       - name: Package the exact shared web app
-        run: cd diary-app/www && zip -qr ../../Evolyra-Life-0.3.0-Web.zip .
+        run: cd diary-app/www && zip -qr ../../Evolyra-Life-0.4.0-Web.zip .
       - uses: actions/upload-artifact@v6
         with:
           name: diary-web
-          path: Evolyra-Life-0.3.0-Web.zip
+          path: Evolyra-Life-0.4.0-Web.zip
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -67,11 +67,11 @@ jobs:
                       assert z.read('assets/'+p.name)==p.read_bytes(), p
           print('All shared diary assets match the APK')
           PY
-          cp diary-app/android/app/build/outputs/apk/debug/app-debug.apk Evolyra-Life-0.3.0-Android-debug.apk
+          cp diary-app/android/app/build/outputs/apk/debug/app-debug.apk Evolyra-Life-0.4.0-Android-debug.apk
       - uses: actions/upload-artifact@v6
         with:
           name: diary-android
-          path: Evolyra-Life-0.3.0-Android-debug.apk
+          path: Evolyra-Life-0.4.0-Android-debug.apk
   windows:
     runs-on: windows-latest
     timeout-minutes: 25
@@ -95,7 +95,7 @@ jobs:
           if (!(Test-Path $compiler)) { choco install innosetup --yes --no-progress; if ($LASTEXITCODE -ne 0) { throw 'Inno Setup unavailable' } }
           & $compiler evolyra-diary.iss
           if($LASTEXITCODE -ne 0){ throw 'Installer failed' }
-          $setup = (Resolve-Path dist/Evolyra-Life-0.3.0-Windows-x64.exe).Path
+          $setup = (Resolve-Path dist/Evolyra-Life-0.4.0-Windows-x64.exe).Path
           $dest = Join-Path $env:RUNNER_TEMP ("EvolyraDiarySmoke-"+[guid]::NewGuid())
           $install = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=""$dest""" -Wait -PassThru
           if($install.ExitCode -ne 0){throw 'Install failed'}
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: diary-windows
-          path: diary-app/windows/dist/Evolyra-Life-0.3.0-Windows-x64.exe
+          path: diary-app/windows/dist/Evolyra-Life-0.4.0-Windows-x64.exe
   release:
     needs: [web-parity, android, windows]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -125,5 +125,5 @@ jobs:
           mkdir release-assets
           cp inputs/diary-android/*.apk inputs/diary-windows/*.exe inputs/diary-web/*.zip release-assets/
           (cd release-assets && sha256sum *.apk *.exe *.zip > SHA256SUMS.txt)
-          if gh release view v0.3.0-rc.1 >/dev/null 2>&1; then echo 'Release already exists; not overwriting'; exit 0; fi
-          gh release create v0.3.0-rc.1 release-assets/* --target "$GITHUB_SHA" --title "Evolyra Life 0.3.0 — Exact Diary Interface" --prerelease --notes-file diary-app/RELEASE.md
+          if gh release view v0.4.0-rc.1 >/dev/null 2>&1; then echo 'Release already exists; not overwriting'; exit 0; fi
+          gh release create v0.4.0-rc.1 release-assets/* --target "$GITHUB_SHA" --title "Evolyra Life 0.4.0 — Diary selection and private accounts" --prerelease --notes-file diary-app/RELEASE.md

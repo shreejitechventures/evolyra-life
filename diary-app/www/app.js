@@ -14,6 +14,7 @@ const b=(a,v,cl='',label='')=>`<button type="button" class="${cl}" data-a="${esc
 function msg(label){clearTimeout(timeout);$('#toast').textContent=label;timeout=setTimeout(()=>$('#toast').textContent='',2600)}
 function changeMonth(yy,mm,dd=when.getDate()){const day=new Date(yy,mm,1);day.setDate(Math.min(dd,new Date(yy,mm+1,0).getDate()));if(day.getFullYear()>=1900&&day.getFullYear()<2200)st.day=keyDate(day)}
 function render(){
+document.body.classList.remove('welcomeMode');
 update();save();document.body.dataset.theme=st.theme;document.body.dataset.page=st.tab;document.body.classList.toggle('focusMode',zen)
 $('#top').innerHTML=`${b('pages',ic('other')+'Pages','tool pagesButton')}<div class="date">${b('prev',ic('prev'),'iconbtn','Previous month')}${b('chooseMonth',monthNames[m]+' '+y,'month')}${b('next',ic('next'),'iconbtn','Next month')}</div>${b('search',ic('search',19),'tool','Search planner')}${b('zen',ic('focus',18),'tool hidePhone',zen?'Show sections':'Focus mode')}${b('theme',ic('paint',19)+'<span class="label">Theme</span>','tool','Change theme')}${b('print',ic('print',19),'tool','Print visible pages')}`
 let [L,R]=sections[st.tab]()
@@ -63,6 +64,9 @@ function contribute(id,t){let g=get('goals',id);openBox('Add to savings','<p>'+e
 function goalForm(id){let g=get('goals',id),pics=['Fund','House','Trip'];openBox(g?'Edit savings goal':'New savings goal',textInput('Goal name','title',g?.title)+select('Illustration','art',pics,pics.indexOf(g?.art||'Fund'))+amount(g?.target,'target','Target amount (₹)')+amount(g?.initial||0,'initial','Already saved before tracking (₹)',0)+field('Target month','due',g?.due||y+'-12','month','min="1900-01" max="2199-12" required pattern="[0-9]{4}-(0[1-9]|1[0-2])"'),d=>{let v={title:d.title.trim(),id:id||newId(),target:+d.target,initial:+d.initial,due:d.due,art:pics[+d.art]};if(g){Object.assign(g,v);st.tx.filter(t=>t.type==='Saving'&&t.cat===id).forEach(t=>t.title=v.title)}else st.goals.push(v)},'Save goal',g?del('goals',id):'')}
 function taskForm(id,top=false,date=st.day){let t=get('tasks',id);openBox(t?'Edit task':'New task',textInput('Task','title',t?.title)+dateField(t?.date||date)+field('Time (optional)','time',t?.time,'time')+'<label class="row"><input type="checkbox" name="top" '+(t?.top||top?'checked':'')+'>Top priority</label>',d=>{if(d.top&&tasksFor(d.date).filter(x=>x.top&&x.id!==id).length>=3)return 'Choose up to three priorities per day.';let v={date:d.date,title:d.title.trim(),time:d.time,top:!!d.top,id:id||newId(),done:!!t?.done};if(t)Object.assign(t,v);else st.tasks.push(v);st.day=d.date},'Save task',t?del('tasks',id):'')}
 function act(a){let [k,n,d]=a.split(':'),i=+n
+if(typeof welcomeAction==='function'&&welcomeAction(k,n,d,i))return;
+if(k==='close'){if(modal.open)modal.close();return}
+if(!st)return;
 if(extraAction(k,n,d,i))return;
 switch(k){
 case 'close':modal.close();return

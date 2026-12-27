@@ -9,7 +9,7 @@ import 'strings.dart';
 
 const diaryPalette=[Color(0xffefd995),Color(0xffd6e8c4),Color(0xffc1dbea),Color(0xffedc9d7),Color(0xffb4deca),Color(0xfff4d2b2),Color(0xffe3d8ed),Color(0xffbadfd2),Color(0xffc7dfd2),Color(0xfff1e0ab),Color(0xffd1e5b0),Color(0xffbae0e4),Color(0xffdcd0ec),Color(0xffedcfbf),Color(0xffddd7e5)];
 const moodPalette=[Color(0xffe0a29d), Color(0xffe6c08d), Color(0xffdfd88b), Color(0xffa8cfaa), Color(0xff69b99d)];
-const moodFaces=['😔','😕','😐','🙂','😄'];
+const moodFaces=[Icons.sentiment_very_dissatisfied,Icons.sentiment_dissatisfied,Icons.sentiment_neutral,Icons.sentiment_satisfied,Icons.sentiment_very_satisfied];
 const moodWords=['lowMood','tiredMood','okayMood','goodMood','greatMood'];
 
 class DiaryPage extends StatefulWidget {
@@ -61,7 +61,7 @@ class _DiaryPageState extends State<DiaryPage> {
     Expanded(child:TextButton(onPressed:pickDay,child:Text(unit=='year'?'${day.year}':unit=='month'?monthLabel(day):dateLabel(day),textAlign:TextAlign.center))),
     IconButton(tooltip:t('next'),onPressed:()=>shift(1,unit),icon:const Icon(Icons.chevron_right)),
   ]);
-  Widget title(String s)=>Padding(padding:const EdgeInsets.fromLTRB(0,4,0,10),child:Text(s,style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontFamily:'Georgia')));
+  Widget title(String s)=>Padding(padding:const EdgeInsets.fromLTRB(0,4,0,10),child:Text(s,style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w500)));
   Widget sub(String s)=>Padding(padding:const EdgeInsets.only(bottom:8),child:Text(s,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w600)));
   Widget card(List<Widget> children,{Color? color})=>Card(color:color,margin:const EdgeInsets.only(bottom:12),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:children)));
   Widget paper(List<Widget> children)=>Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:children));
@@ -133,23 +133,23 @@ class _DiaryPageState extends State<DiaryPage> {
   }
   Future<void> selectMood(DateTime d)async{
     final result=await showDialog<int>(context:context,builder:(ctx)=>AlertDialog(title:Text(dateLabel(d)),content:Column(mainAxisSize:MainAxisSize.min,children:[
-      for(var i=0;i<5;i++)ListTile(leading:Text(moodFaces[i],style:const TextStyle(fontSize:26)),title:Text(t(moodWords[i])),onTap:()=>Navigator.pop(ctx,i+1)),
+      for(var i=0;i<5;i++)ListTile(leading:Icon(moodFaces[i],size:26,color:moodPalette[i]),title:Text(t(moodWords[i])),onTap:()=>Navigator.pop(ctx,i+1)),
       TextButton(onPressed:()=>Navigator.pop(ctx,0),child:Text(t('clearMood'))),
     ])));
     if(result!=null&&mounted){setState(()=>day=d);await store(EntryKind.diary,'mood',d,value:result.toDouble());}
   }
-  Widget moodButtons(DateTime d)=>Wrap(spacing:5,runSpacing:5,children:List.generate(5,(i)=>ChoiceChip(label:Text(moodFaces[i],style:const TextStyle(fontSize:19)),selected:moodIndex(d)==i,selectedColor:moodPalette[i],onSelected:(_)=>store(EntryKind.diary,'mood',d,value:(i+1).toDouble()))));
+  Widget moodButtons(DateTime d)=>Wrap(spacing:5,runSpacing:5,children:List.generate(5,(i)=>ChoiceChip(label:Icon(moodFaces[i],size:22,semanticLabel:t(moodWords[i])),selected:moodIndex(d)==i,selectedColor:moodPalette[i],onSelected:(_)=>store(EntryKind.diary,'mood',d,value:(i+1).toDouble()))));
   Widget mood(){
     final counts=List.generate(5,(i)=>entries(EntryKind.diary).where((e)=>e.category=='mood'&&e.day.startsWith('${day.year}-')&&e.value==i+1).length);
     return pages([title(t('yearPixels')),dateBar('year'),Text(t('moodTap')),const SizedBox(height:10),
-      Wrap(spacing:6,children:List.generate(5,(i)=>Chip(label:Text(moodFaces[i]),backgroundColor:moodPalette[i]))),const SizedBox(height:8),
+      Wrap(spacing:6,children:List.generate(5,(i)=>Chip(label:Icon(moodFaces[i],semanticLabel:t(moodWords[i])),backgroundColor:moodPalette[i]))),const SizedBox(height:8),
       for(var r=0;r<=31;r++)Row(children:[
         SizedBox(width:19,child:Text(r==0?'':'$r',style:const TextStyle(fontSize:10))),
         for(var m=1;m<=12;m++)Expanded(child:Padding(padding:const EdgeInsets.all(1),child:r==0?Center(child:Text('JFMAMJJASOND'[m-1],style:const TextStyle(fontSize:10))):
           r>DateTime(day.year,m+1,0).day?const SizedBox(height:19):
           _moodPixel(DateTime(day.year,m,r)))),
       ])],[title(t('checkIn')),dateBar('day'),moodButtons(day),const SizedBox(height:12),
-      for(var i=0;i<5;i++)card([Row(children:[Text(moodFaces[i]),const SizedBox(width:8),Expanded(child:Text(t(moodWords[i]))),Text('${counts[i]}')])])]);
+      for(var i=0;i<5;i++)card([Row(children:[Icon(moodFaces[i],semanticLabel:t(moodWords[i])),const SizedBox(width:8),Expanded(child:Text(t(moodWords[i]))),Text('${counts[i]}')])])]);
   }
   Widget _moodPixel(DateTime d){
     final i=moodIndex(d);

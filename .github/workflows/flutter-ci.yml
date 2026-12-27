@@ -39,6 +39,12 @@ jobs:
         run: flutter test test/widget_test.dart --reporter expanded
         timeout-minutes: 5
         working-directory: app
+      - run: flutter build apk --debug
+        working-directory: app
+      - uses: actions/upload-artifact@v6
+        with:
+          name: evolyra-life-android-debug
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
       - run: flutter build web --release
         working-directory: app
       - name: Bundle local renderer and language fonts
@@ -58,16 +64,10 @@ jobs:
           name: evolyra-web-smoke
           path: web-*.png
           if-no-files-found: ignore
-      - run: flutter build apk --debug
-        working-directory: app
       - uses: actions/upload-artifact@v6
         with:
           name: evolyra-life-web
           path: app/build/web
-      - uses: actions/upload-artifact@v6
-        with:
-          name: evolyra-life-android-debug
-          path: app/build/app/outputs/flutter-apk/app-debug.apk
   windows:
     runs-on: windows-latest
     timeout-minutes: 35

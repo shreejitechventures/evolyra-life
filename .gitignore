@@ -19,3 +19,10 @@ app/ios/
 app/.metadata
 
 app/flutter_launcher_icons.yaml
+
+diary-app/android/.gradle/
+diary-app/windows/bin/
+diary-app/windows/obj/
+diary-app/windows/publish/
+diary-app/windows/dist/
+diary-qa/

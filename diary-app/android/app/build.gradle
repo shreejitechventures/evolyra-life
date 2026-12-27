@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.shreejitechventures.evolyralife.diary'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.shreejitechventures.evolyralife.diary'
+        minSdk 26
+        targetSdk 35
+        versionCode 3
+        versionName '0.3.0'
+    }
+    sourceSets { main { assets.srcDirs = ['../../www'] } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

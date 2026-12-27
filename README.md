@@ -38,3 +38,9 @@ One place for daily planning, goals, habits, projects, focus, calendars, notes, 
 Apache-2.0 is the proposed project license; confirm before public release. The generated visual assets are subject to separate brand usage approval.
 
 © 2026 Shreeji Tech Ventures.
+
+## New exact-diary interface (0.3.0 RC)
+The approved demo now runs directly from a single shared working frontend in
+[`diary-app/www`](diary-app/www). Android and Windows have thin offline native hosts;
+web and iPad browser use the same files. [Diary release notes](diary-app/RELEASE.md).
+The existing Flutter app in `app/` is preserved to protect already-installed vaults.

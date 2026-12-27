@@ -14,7 +14,9 @@ def serve(directory):
     threading.Thread(target=server.serve_forever,daemon=True).start()
     return server, f'http://127.0.0.1:{server.server_port}/index.html'
 def click(p, action):
-    p.locator(f'[data-a="{action}"]').first.click()
+    modal = p.locator(f'#modal[open] [data-a="{action}"]')
+    if modal.count(): modal.first.click()
+    else: p.locator(f'[data-a="{action}"]').first.click()
 def submit(p):
     p.locator('#modal button[type=submit]').click()
     p.locator('#modal').wait_for(state='hidden')

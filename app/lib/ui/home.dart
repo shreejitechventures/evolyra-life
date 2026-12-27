@@ -49,7 +49,7 @@ class _HomeState extends State<Home> {
             color:selected?const Color(0xff174337):dark?Theme.of(context).colorScheme.surfaceContainerHighest:diaryPalette[i],
             borderRadius:vertical?const BorderRadius.horizontal(right:Radius.circular(10)):const BorderRadius.vertical(top:Radius.circular(10)),
             child:InkWell(onTap:()=>setState(()=>page=railPages[i]),child:Container(
-              height:vertical?49:42,width:vertical?64:null,padding:const EdgeInsets.symmetric(horizontal:vertical?3:11),
+              height:vertical?49:42,width:vertical?64:null,padding:EdgeInsets.symmetric(horizontal:vertical?3:11),
               alignment:Alignment.center,child:Text(t(railNames[i]),textAlign:TextAlign.center,
                 maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:vertical?10:13,fontWeight:FontWeight.w600,color:selected?Colors.white:dark?Theme.of(context).colorScheme.onSurface:const Color(0xff173a30))))),
           )));

@@ -100,6 +100,11 @@ class PlannerSnapshot {
   }
 
   static void validateEntry(PlannerEntry entry) {
+    if(entry.kind==EntryKind.memories){
+      if(entry.attachment.isEmpty||entry.attachment.length>2800000)throw const FormatException('Invalid memory photo.');
+      final bytes=base64Decode(entry.attachment);
+      if(bytes.length<4||bytes[0]!=255||bytes[1]!=216||bytes[bytes.length-2]!=255||bytes.last!=217)throw const FormatException('Invalid memory photo.');
+    }
     if (entry.kind == EntryKind.notebook) InkPage.decode(entry.attachment);
     if (entry.kind == EntryKind.automations) AutomationRule.validate(entry);
     if (entry.alertMinute < -1 || entry.alertMinute > 1439 ||

@@ -29,3 +29,7 @@ The Windows workflow packages the x64 release folder with Inno Setup and checks 
 
 ## Web offline packaging
 Use Linux with fonts-noto-core installed. Run python3 tools/offline_web.py after flutter build web --release from the repository root with the build in app/build/web. Serve the whole output directory over HTTPS or a localhost HTTP server. Wait for the first successful service worker installation before testing offline reload. Browser cache clearing or eviction can remove offline availability. Test with python3 tools/test_offline_web.py on a machine with Playwright and Google Chrome. The test blocks off-origin page requests and checks both a mobile launch and a desktop reload without a network. The worker caches only versioned application files from its directory. Query strings, auth responses and planner data are excluded.
+
+
+## 0.2 diary release candidate
+See [DIARY_RELEASE.md](DIARY_RELEASE.md). The main branch CI packages the tested Android debug APK, Windows installer and offline web ZIP into an explicitly marked prerelease. The approved HTML prototype is design-only; use the Flutter web build for the shared vault format.

@@ -1,0 +1,2 @@
+# Approved Evolyra Life design
+This is the exact December 27, 2026 UI proof of concept approved by the product owner (site revision dbcd0ea8bd3f88746761f883de6a9c0d0e7ebac1). It contains fictional demonstration records and independent browser storage. It is retained for design comparison; **do not use it as the production cross-platform data store**. The Flutter app is the common runtime and uses the same planner section index, adaptive diary styling and single user-owned vault across supported devices.

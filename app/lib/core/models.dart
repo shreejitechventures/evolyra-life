@@ -148,16 +148,18 @@ class PlannerTask {
 }
 
 class Preferences {
-  const Preferences({this.workspace = Workspace.personal, this.language = 'en', this.theme = 'system', this.sponsorsEnabled = true, this.deviceReminders=false});
+  const Preferences({this.workspace = Workspace.personal, this.language = 'en', this.theme = 'system', this.sponsorsEnabled = true, this.deviceReminders=false,this.cover=0,this.mondayFirst=true});
   final Workspace workspace;
   final String language;
   final String theme;
   final bool sponsorsEnabled,deviceReminders;
+  final int cover;
+  final bool mondayFirst;
 
-  Preferences copyWith({Workspace? workspace, String? language, String? theme, bool? sponsorsEnabled,bool? deviceReminders}) =>
-      Preferences(workspace: workspace ?? this.workspace, language: language ?? this.language, theme: theme ?? this.theme, sponsorsEnabled: sponsorsEnabled ?? this.sponsorsEnabled,deviceReminders:deviceReminders??this.deviceReminders);
+  Preferences copyWith({Workspace? workspace, String? language, String? theme, bool? sponsorsEnabled,bool? deviceReminders,int? cover,bool? mondayFirst}) =>
+      Preferences(workspace: workspace ?? this.workspace, language: language ?? this.language, theme: theme ?? this.theme, sponsorsEnabled: sponsorsEnabled ?? this.sponsorsEnabled,deviceReminders:deviceReminders??this.deviceReminders,cover:cover??this.cover,mondayFirst:mondayFirst??this.mondayFirst);
 
-  Map<String, Object?> toMap() => {'workspace': workspace.name, 'language': language, 'theme': theme, 'sponsorsEnabled': sponsorsEnabled,'deviceReminders':deviceReminders};
+  Map<String, Object?> toMap() => {'workspace': workspace.name, 'language': language, 'theme': theme, 'sponsorsEnabled': sponsorsEnabled,'deviceReminders':deviceReminders,'cover':cover,'mondayFirst':mondayFirst};
 
   factory Preferences.fromMap(Map<String, Object?> map) => Preferences(
     workspace: Workspace.values.byName(map['workspace'] as String? ?? 'personal'),
@@ -165,5 +167,7 @@ class Preferences {
     theme: map['theme'] as String? ?? 'system',
     sponsorsEnabled: map['sponsorsEnabled'] as bool? ?? true,
     deviceReminders:map['deviceReminders'] as bool? ?? false,
+    cover:(map['cover'] as int? ?? 0).clamp(0,7).toInt(),
+    mondayFirst:map['mondayFirst'] as bool? ?? true,
   );
 }

@@ -11,6 +11,8 @@ import 'sponsor_card.dart';
 import 'offline_vault_panel.dart';
 import '../core/account_vault.dart';
 import 'calendar.dart';
+import 'diary_pages.dart';
+import '../core/diary.dart';
 import 'planner_tools.dart';
 import 'backup_panel.dart';
 import 'cloud_connect.dart';
@@ -31,12 +33,42 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   int page = 0;
+  DateTime? chosenDay;
+  final tabScroll=ScrollController();
+  static const railPages=[0,2,5,6,7,8,9,10,11,12,13,14,15,16,4];
+  static const railNames=['today','week','month','year','habits','moodDiary','goals','finance','health','meals','grocery','lists','memories','notes','settings'];
+  void go(String key){final i=railNames.indexOf(key);if(i>=0)setState(()=>page=railPages[i]);}
+  Widget rail({required bool vertical}){
+    final active=railPages.indexOf(page);
+    final dark=Theme.of(context).brightness==Brightness.dark;
+    return SingleChildScrollView(controller:tabScroll,scrollDirection:vertical?Axis.vertical:Axis.horizontal,
+      child:Flex(direction:vertical?Axis.vertical:Axis.horizontal,children:List.generate(railPages.length,(i){
+        final selected=active==i;
+        return Padding(padding:vertical?const EdgeInsets.only(bottom:4):const EdgeInsets.only(right:4),
+          child:Semantics(selected:selected,button:true,label:t(railNames[i]),child:Material(
+            color:selected?const Color(0xff174337):dark?Theme.of(context).colorScheme.surfaceContainerHighest:diaryPalette[i],
+            borderRadius:vertical?const BorderRadius.horizontal(right:Radius.circular(10)):const BorderRadius.vertical(top:Radius.circular(10)),
+            child:InkWell(onTap:()=>setState(()=>page=railPages[i]),child:Container(
+              height:vertical?49:42,width:vertical?64:null,padding:const EdgeInsets.symmetric(horizontal:vertical?3:11),
+              alignment:Alignment.center,child:Text(t(railNames[i]),textAlign:TextAlign.center,
+                maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:vertical?10:13,fontWeight:FontWeight.w600,color:selected?Colors.white:dark?Theme.of(context).colorScheme.onSurface:const Color(0xff173a30))))),
+          )));
+      })));
+  }
+  Widget diary(String name)=>DiaryPage(key:ValueKey(name),controller:c,section:name,onNavigate:go,
+    onDay:(date)=>setState((){chosenDay=date;page=5;}));
+  Widget records(EntryKind kind)=>EntryScreen(key:ValueKey(kind),controller:c,kind:kind,embedded:true);
+  Widget paperBook(Widget content){
+    final scheme=Theme.of(context).colorScheme;
+    return Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(color:scheme.surface,borderRadius:BorderRadius.circular(18),
+      border:Border.all(color:[const Color(0xff315e4a),const Color(0xffa97d2c),const Color(0xff283b62),const Color(0xff9e5366),const Color(0xff706392),const Color(0xff416c91),const Color(0xff5f743f),const Color(0xff555b63)][c.preferences.cover],width:3),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.10),blurRadius:10,offset:const Offset(0,5))]),child:content);
+  }
   int filter = 0;
   String search = '';
   String projectFilter = '';
   Timer? reminderClock;
   @override void initState(){super.initState();reminderClock=Timer.periodic(const Duration(seconds:30),(_){if(mounted&&page==0)setState((){});});}
-  @override void dispose(){reminderClock?.cancel();super.dispose();}
+  @override void dispose(){reminderClock?.cancel();tabScroll.dispose();super.dispose();}
   PlannerController get c => widget.controller;
   Words get t => Words(c.preferences.language);
 
@@ -84,14 +116,15 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
     final wide = constraints.maxWidth >= 760;
-    final names = [t('today'), t('tasks'), t('calendar'), t('tools'), t('settings')];
-    const icons = [Icons.wb_sunny_outlined, Icons.checklist_rounded, Icons.calendar_month_outlined, Icons.grid_view_rounded, Icons.settings_outlined];
-    final content = switch (page) {
-      0 => today(),
-      1 => allTasks(),
-      2 => PlannerCalendar(controller: c, t: t, cloud:widget.cloud, add: (date, minute) => edit(null, date, minute), edit: (task) => edit(task), move: (task, date, minute) => perform(() => c.saveTask(task.copyWith(day: dayKey(date), startMinutes: minute)))),
-      3 => PlannerTools(controller: c, t: t),
-      _ => settings(),
+    Widget calendarPage(String mode)=>PlannerCalendar(key:ValueKey(mode),initialMode:mode,initialDay:chosenDay,
+      controller:c,t:t,cloud:widget.cloud,add:(date,minute)=>edit(null,date,minute),edit:(task)=>edit(task),move:(task,date,minute)=>perform(()=>c.saveTask(task.copyWith(day:dayKey(date),startMinutes:minute))));
+    final content = switch(page){
+      0 => wide?Row(children:[Expanded(child:today()),const VerticalDivider(width:1),Expanded(child:diary('checkIn'))]):today(),
+      1 => allTasks(),2 => calendarPage('week'),3 => PlannerTools(controller:c,t:t),4 => settings(),
+      5 => calendarPage('month'),6 => diary('year'),7 => diary('habits'),8 => diary('moodDiary'),
+      9 => records(EntryKind.goals),10 => records(EntryKind.finance),11 => diary('health'),12 => diary('meals'),
+      13 => diary('grocery'),14 => diary('lists'),15 => records(EntryKind.memories),16 => diary('notes'),
+      _ => today(),
     };
     return Scaffold(
       appBar: AppBar(
@@ -101,6 +134,8 @@ class _HomeState extends State<Home> {
           const Flexible(child: Text('Evolyra Life', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700))),
         ]),
         actions: [
+          IconButton(tooltip:t('tasks'),onPressed:()=>setState(()=>page=1),icon:const Icon(Icons.checklist_rounded)),
+          IconButton(tooltip:t('tools'),onPressed:()=>setState(()=>page=3),icon:const Icon(Icons.grid_view_rounded)),
           if (constraints.maxWidth>=1000) Padding(padding: const EdgeInsets.all(12), child: Center(child: Text(c.store.accountKey == null ? t('localMode') : widget.cloud == null ? t('offlineAccount') : t('cloudAccount'), style: Theme.of(context).textTheme.labelMedium))),
           if (constraints.maxWidth < 520)
             PopupMenuButton<Workspace>(
@@ -119,24 +154,10 @@ class _HomeState extends State<Home> {
           ))),
         ],
       ),
-      body: SafeArea(child: Row(children: [
-        if (wide) NavigationRail(
-          extended: constraints.maxWidth >= 1120,
-          selectedIndex: page,
-          onDestinationSelected: (value) => setState(() => page = value),
-          destinations: List.generate(names.length, (i) => NavigationRailDestination(icon: Icon(icons[i]), label: Text(names[i]))),
-        ),
-        if (wide) const VerticalDivider(width: 1),
-        Expanded(child: Center(child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1000),
-          child: content,
-        ))),
-      ])),
-      bottomNavigationBar: wide ? null : NavigationBar(
-        selectedIndex: page,
-        onDestinationSelected: (value) => setState(() => page = value),
-        destinations: List.generate(names.length, (i) => NavigationDestination(icon: Icon(icons[i]), label: names[i])),
-      ),
+      body: SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(7,4,7,7),child:wide
+        ?Column(children:[rail(vertical:false),Expanded(child:paperBook(content))])
+        :Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:paperBook(content)),const SizedBox(width:4),rail(vertical:true)]))),
+      floatingActionButtonLocation:wide?FloatingActionButtonLocation.endFloat:FloatingActionButtonLocation.startFloat,
       floatingActionButton: page >= 2 ? null : FloatingActionButton.extended(
         onPressed: () => edit(), icon: const Icon(Icons.add), label: Text(t('newTask')),
       ),
@@ -172,6 +193,7 @@ class _HomeState extends State<Home> {
         ])),
       ),
       const SizedBox(height: 12),
+      FilledButton.tonalIcon(onPressed:()=>edit(),icon:const Icon(Icons.add),label:Text(t('newTask'))),
       OutlinedButton.icon(onPressed: quickCapture, icon: const Icon(Icons.bolt_outlined), label: Text(t('quickCapture'))),
       const SizedBox(height: 20),
       if (reminders.isNotEmpty||dueEntries.isNotEmpty) ...[
@@ -191,6 +213,8 @@ class _HomeState extends State<Home> {
       if(rest.isNotEmpty)section(t('tasks')),
       if (tasks.isEmpty) emptyState(),
       ...rest.map(taskTile),
+      for(final e in c.entries(EntryKind.lists).where((e)=>annualDate(e,now)))ListTile(leading:const Icon(Icons.cake_outlined),title:Text(e.title),subtitle:Text(t(e.category))),
+      if(MediaQuery.sizeOf(context).width<760) DiaryPage(controller:c,section:'checkIn',inline:true,onNavigate:go),
       SponsorCard(t:t,enabled:c.preferences.sponsorsEnabled,dismiss:()=>perform(()=>c.updatePreferences(c.preferences.copyWith(sponsorsEnabled:false)))),
     ]);
   }
@@ -300,11 +324,18 @@ class _HomeState extends State<Home> {
         title: Text(t('theme')),
         trailing: DropdownButton<String>(
           value: c.preferences.theme,
-          items: ['system', 'light', 'dark', 'paper'].map((mode) => DropdownMenuItem(value: mode, child: Text(t(mode)))).toList(),
+          items: ['system', 'light', 'dark', 'paper', 'sage', 'rose', 'lavender', 'linen', 'night'].map((mode) => DropdownMenuItem(value: mode, child: Text(t(mode)))).toList(),
           onChanged: (value) { if (value != null) perform(() => c.updatePreferences(c.preferences.copyWith(theme: value))); },
         ),
       ),
     ])),
+    const SizedBox(height:12),
+    SwitchListTile(title:Text(t('mondayFirst')),value:c.preferences.mondayFirst,onChanged:(v)=>perform(()=>c.updatePreferences(c.preferences.copyWith(mondayFirst:v)))),
+    section(t('diaryCover')),
+    LayoutBuilder(builder:(context,box)=>Wrap(spacing:9,runSpacing:9,children:List.generate(8,(i)=>SizedBox(width:box.maxWidth>=640?(box.maxWidth-27)/4:(box.maxWidth-9)/2,
+      child:Semantics(selected:c.preferences.cover==i,button:true,label:'${t('diaryCover')} ${i+1}',child:InkWell(onTap:()=>perform(()=>c.updatePreferences(c.preferences.copyWith(cover:i))),
+        child:Container(height:115,decoration:BoxDecoration(color:diaryPalette[(i*2)%diaryPalette.length],borderRadius:BorderRadius.circular(12),border:Border.all(width:c.preferences.cover==i?4:1,color:const Color(0xff315e4a))),
+          child:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('EVOLYRA LIFE',style:TextStyle(color:Color(0xff173a30),fontWeight:FontWeight.w600,fontSize:11)),Text('${DateTime.now().year}',style:const TextStyle(color:Color(0xff173a30),fontSize:24,fontWeight:FontWeight.bold)),if(c.preferences.cover==i)const Icon(Icons.check_circle,color:Color(0xff173a30),size:18)]))))))))),
     const SizedBox(height: 20),
     if(widget.reminders!=null&&DeviceReminders.supported)Card(child:ListenableBuilder(listenable:widget.reminders!,builder:(context,_){
       final service=widget.reminders!;

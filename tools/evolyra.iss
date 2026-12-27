@@ -2,7 +2,7 @@
 [Setup]
 AppId={{41F6F0E8-C3A9-4B2C-B7B0-9A53B932DA62}
 AppName=Evolyra Life
-AppVersion=0.1.0
+AppVersion=0.2.0
 AppPublisher=Shreeji Tech Ventures
 DefaultDirName={localappdata}\Programs\Evolyra Life
 PrivilegesRequired=lowest

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/controller.dart';
+import '../core/diary.dart';
+import '../core/entry.dart';
 import '../core/models.dart';
 import 'strings.dart';
 import 'calendar_exchange_screen.dart';
@@ -9,11 +11,13 @@ import 'google_calendar_screen.dart';
 typedef AddScheduled = Future<void> Function(DateTime day, int minute);
 
 class PlannerCalendar extends StatefulWidget {
-  const PlannerCalendar({super.key, required this.controller, required this.t, required this.add, required this.edit, required this.move,this.cloud});
+  const PlannerCalendar({super.key, required this.controller, required this.t, required this.add, required this.edit, required this.move,this.cloud,this.initialMode='week',this.initialDay});
   final PlannerController controller;
   final Words t;
   final AddScheduled add;
   final CloudConnection? cloud;
+  final String initialMode;
+  final DateTime? initialDay;
   final Future<void> Function(PlannerTask task) edit;
   final Future<void> Function(PlannerTask task, DateTime day, int minute) move;
 
@@ -22,11 +26,12 @@ class PlannerCalendar extends StatefulWidget {
 }
 
 class _PlannerCalendarState extends State<PlannerCalendar> {
-  DateTime day = DateTime.now();
-  String mode = 'week';
+  late DateTime day = widget.initialDay??DateTime.now();
+  late String mode = widget.initialMode;
   Words get t => widget.t;
   DateTime offset(DateTime d, int delta) => DateTime(d.year, d.month, d.day + delta);
   List<PlannerTask> tasks(DateTime d) => widget.controller.tasks.where((task) => task.day == dayKey(d)).toList();
+  List<PlannerEntry> anniversaries(DateTime d)=>widget.controller.entries(EntryKind.lists).where((e)=>annualDate(e,d)).toList();
   void shift(int direction) => setState(() {
     day = switch (mode) {
       'year' => DateTime(day.year + direction, day.month, 1),
@@ -82,6 +87,7 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
       if (mode == 'month' || mode == 'week' || mode == 'threeDays') ...[
         const SizedBox(height: 20),
         Text(local.formatFullDate(day), style: Theme.of(context).textTheme.titleLarge),
+        ...anniversaries(day).map((e)=>ListTile(leading:const Icon(Icons.cake_outlined),title:Text(e.title),subtitle:Text(t(e.category)))),
         ...tasks(day).map(taskCard),
         if (tasks(day).isEmpty) Text(t('noTasks')),
         const SizedBox(height: 10),
@@ -91,7 +97,7 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
   }
 
   Widget week({int count = 7}) {
-    final monday = count == 7 ? offset(day, 1 - day.weekday) : day;
+    final monday = count == 7 ? offset(day, widget.controller.preferences.mondayFirst?1-day.weekday:-(day.weekday%7)) : day;
     return LayoutBuilder(builder: (context, box) {
       final columns = box.maxWidth >= 760 ? count : 2;
       final width = (box.maxWidth - 8 * (columns - 1)) / columns;
@@ -116,7 +122,7 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
 
   Widget month() {
     final first = DateTime(day.year, day.month, 1);
-    final start = offset(first, 1 - first.weekday);
+    final start = offset(first, widget.controller.preferences.mondayFirst?1-first.weekday:-(first.weekday%7));
     return GridView.count(
       crossAxisCount: 7, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 4, crossAxisSpacing: 4, mainAxisExtent: 60,
@@ -130,7 +136,7 @@ class _PlannerCalendarState extends State<PlannerCalendar> {
             borderRadius: BorderRadius.circular(8),
             child: InkWell(onTap: () => setState(() => day = date), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text('${date.day}', style: TextStyle(fontWeight: selected ? FontWeight.bold : FontWeight.normal, color: date.month == day.month ? null : Theme.of(context).colorScheme.outline)),
-              if (tasks(date).isNotEmpty) Text('${tasks(date).length}', style: const TextStyle(fontSize: 11)),
+              if (tasks(date).isNotEmpty||anniversaries(date).isNotEmpty) Text('${tasks(date).length+anniversaries(date).length}', style: const TextStyle(fontSize: 11)),
             ])),
           ),
         );

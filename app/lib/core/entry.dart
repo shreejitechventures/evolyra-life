@@ -1,6 +1,6 @@
 import 'models.dart';
 
-enum EntryKind { goals, vision, habits, countdowns, projects, notes, journal, finance, health, learning, inbox, routines, clients, focusHistory, notebook, automations }
+enum EntryKind { goals, vision, habits, countdowns, projects, notes, journal, finance, health, learning, inbox, routines, clients, focusHistory, notebook, automations, memories, meals, grocery, lists, diary }
 
 class PlannerEntry {
   const PlannerEntry({

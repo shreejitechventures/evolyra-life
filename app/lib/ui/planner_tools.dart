@@ -1,5 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:image/image.dart' as img;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -31,6 +34,11 @@ IconData entryIcon(EntryKind kind) => switch (kind) {
   EntryKind.focusHistory => Icons.timer_outlined,
   EntryKind.notebook => Icons.draw_outlined,
   EntryKind.automations => Icons.bolt_outlined,
+  EntryKind.memories => Icons.photo_album_outlined,
+  EntryKind.meals => Icons.restaurant_menu_outlined,
+  EntryKind.grocery => Icons.shopping_basket_outlined,
+  EntryKind.lists => Icons.checklist_outlined,
+  EntryKind.diary => Icons.auto_stories_outlined,
 };
 
 class PlannerTools extends StatelessWidget {
@@ -87,9 +95,10 @@ class PlannerTools extends StatelessWidget {
 }
 
 class EntryScreen extends StatefulWidget {
-  const EntryScreen({super.key, required this.controller, required this.kind});
+  const EntryScreen({super.key, required this.controller, required this.kind, this.embedded = false});
   final PlannerController controller;
   final EntryKind kind;
+  final bool embedded;
   @override
   State<EntryScreen> createState() => _EntryScreenState();
 }
@@ -123,23 +132,26 @@ class _EntryScreenState extends State<EntryScreen> {
   Widget build(BuildContext context) => ListenableBuilder(listenable: c, builder: (context, _) {
     final all = c.entries(kind);
     final entries = all.where((entry) => ('${entry.title} ${entry.detail} ${entry.category}').toLowerCase().contains(search.toLowerCase())).toList();
+    final list = ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
+      if(widget.embedded) Row(children:[Expanded(child:Text(t(kind.name),style:Theme.of(context).textTheme.headlineSmall)),FilledButton.tonalIcon(onPressed:()=>edit(),icon:const Icon(Icons.add),label:Text(t('add')))]),
+      const SizedBox(height: 10),
+      TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t('searchRecords')), onChanged: (value) => setState(() => search = value)),
+      const SizedBox(height: 16),
+      if (kind == EntryKind.finance) financeSummary(all),
+      if (entries.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [
+        Icon(entryIcon(kind), size: 36), const SizedBox(height: 12), Text(t('noRecords')), const SizedBox(height: 8),
+        OutlinedButton.icon(onPressed: () => edit(), icon: const Icon(Icons.add), label: Text(t('add'))),
+      ]))),
+      if (kind == EntryKind.projects && board) projectBoard(entries) else ...entries.map(entryCard),
+    ]);
+    if(widget.embedded)return list;
     return Scaffold(
       appBar: AppBar(title: Text(t(kind.name)), actions: [
         if (kind == EntryKind.projects) IconButton(tooltip: t(board ? 'listView' : 'boardView'), icon: Icon(board ? Icons.list : Icons.view_kanban_outlined), onPressed: () => setState(() => board = !board)),
       ]),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => edit(), icon: const Icon(Icons.add), label: Text(t('add'))),
       body: SafeArea(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000),
-        child: ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 110), children: [
-          TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t('searchRecords')), onChanged: (value) => setState(() => search = value)),
-          const SizedBox(height: 16),
-          if (kind == EntryKind.finance) financeSummary(all),
-          if (entries.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(children: [
-            Icon(entryIcon(kind), size: 36), const SizedBox(height: 12), Text(t('noRecords')), const SizedBox(height: 8),
-            OutlinedButton.icon(onPressed: () => edit(), icon: const Icon(Icons.add), label: Text(t('add'))),
-          ]))),
-          if (kind == EntryKind.projects && board) projectBoard(entries) else ...entries.map(entryCard),
-        ]))),
-      ),
+        child: list))),
     );
   });
 
@@ -153,7 +165,7 @@ class _EntryScreenState extends State<EntryScreen> {
         Text('${t('month')} · ${currency.key}', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 10),
         Text('${t('income')} ${income.toStringAsFixed(2)}   ·   ${t('expense')} ${expense.toStringAsFixed(2)}'),
-        Text('${t('balance')} ${(income-expense).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+        Text('${t('availableBalance')} ${(income-expense-values['savings']!).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
         Text('${t('savings')} ${values['savings']!.toStringAsFixed(2)}'),
         if (budget > 0) ...[Text('${t('budget')} ${budget.toStringAsFixed(2)}'), LinearProgressIndicator(value: (expense/budget).clamp(0.0,1.0).toDouble())],
       ])));
@@ -193,7 +205,7 @@ class _EntryScreenState extends State<EntryScreen> {
   Widget entryCard(PlannerEntry entry) {
     final today = DateTime.now();
     final shown = entry.detail.trim();
-    final images = kind == EntryKind.vision && entry.attachment.isNotEmpty;
+    final images = [EntryKind.vision,EntryKind.memories].contains(kind) && entry.attachment.isNotEmpty;
     Uint8List? image;
     if (images) { try { image = base64Decode(entry.attachment); } catch (_) {} }
     final linked = entry.relatedId.isEmpty ? <PlannerEntry>[] : c.entries(EntryKind.notes).where((n) => n.id == entry.relatedId).toList();
@@ -213,7 +225,7 @@ class _EntryScreenState extends State<EntryScreen> {
         }, itemBuilder: (context) => [
           PopupMenuItem(value: 'edit', child: Text(t('edit'))),
           if(kind==EntryKind.notes)PopupMenuItem(value:'exportNote',child:Text(t('exportNote'))),
-          if (kind == EntryKind.notes || kind == EntryKind.journal || kind == EntryKind.inbox) PopupMenuItem(value: 'copy', child: Text(t('copy'))),
+          if (kind == EntryKind.notes || kind == EntryKind.journal || kind == EntryKind.memories || kind == EntryKind.inbox) PopupMenuItem(value: 'copy', child: Text(t('copy'))),
           PopupMenuItem(value: 'delete', child: Text(t('delete'))),
         ]),
       ]),
@@ -221,7 +233,7 @@ class _EntryScreenState extends State<EntryScreen> {
       if (shown.isNotEmpty) ...[const SizedBox(height: 8), Text(entry.detail, maxLines: 6, overflow: TextOverflow.ellipsis)],
       if (kind == EntryKind.goals || kind == EntryKind.learning) ...[
         const SizedBox(height: 12), LinearProgressIndicator(value: entry.progress),
-        Row(children: [Expanded(child: Text('${(entry.progress*100).round()}% · ${entry.value.toStringAsFixed(0)}/${entry.target.toStringAsFixed(0)}')), TextButton(onPressed: entry.target <= 0 || entry.value >= entry.target ? null : () => perform(() => c.saveEntry(entry.copyWith(value: (entry.value+1).clamp(0.0, entry.target).toDouble()))), child: const Text('+1'))]),
+        Row(children: [Expanded(child: Text('${(entry.progress*100).round()}% · ${entry.value.toStringAsFixed(0)}/${entry.target.toStringAsFixed(0)} ${entry.unit}')), TextButton(onPressed: entry.target <= 0 || entry.value >= entry.target ? null : () => perform(() => c.saveEntry(entry.copyWith(value: (entry.value+1).clamp(0.0, entry.target).toDouble()))), child: const Text('+1'))]),
       ],
       if (kind == EntryKind.habits) ...[
         const SizedBox(height: 12),
@@ -291,7 +303,7 @@ class _EntryEditorState extends State<EntryEditor> {
   bool get hasTarget => kind == EntryKind.goals || kind == EntryKind.learning;
   bool get hasChecklist => [EntryKind.goals,EntryKind.routines,EntryKind.projects,EntryKind.learning].contains(kind);
   List<String> get categories => switch (kind) {
-    EntryKind.goals => ['year','quarter','month','week'],
+    EntryKind.goals => ['year','quarter','month','week','financial'],
     EntryKind.habits => ['daily','weekdays','weekly'],
     EntryKind.journal => ['great','good','neutral','difficult'],
     EntryKind.finance => ['income','expense','budget','savings'],
@@ -318,10 +330,31 @@ class _EntryEditorState extends State<EntryEditor> {
       final selected = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
       if (selected == null || selected.files.isEmpty || !mounted) return;
       final file = selected.files.single;
-      if (file.size > 2000000 || file.bytes == null) {
+      if (file.size > 20000000 || file.bytes == null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('imageLimit')))); return;
       }
-      setState(() => image = base64Encode(file.bytes!));
+      final buffer=await ui.ImmutableBuffer.fromUint8List(file.bytes!);
+      late final Uint8List jpeg;
+      try {
+        final descriptor=await ui.ImageDescriptor.encoded(buffer);
+        try {
+          final scale=math.min(1.0,1100/math.max(descriptor.width,descriptor.height));
+          final codec=await descriptor.instantiateCodec(targetWidth: math.max(1,(descriptor.width*scale).round()),targetHeight: math.max(1,(descriptor.height*scale).round()));
+          try {
+            final frame=await codec.getNextFrame();
+            try {
+              final raw=await frame.image.toByteData(format:ui.ImageByteFormat.png);
+              if(raw==null)throw const FormatException('Unsupported photo');
+              final decoded=img.decodePng(raw.buffer.asUint8List(raw.offsetInBytes,raw.lengthInBytes));
+              if(decoded==null)throw const FormatException('Unsupported photo');
+              jpeg=img.encodeJpg(decoded,quality:78);
+            } finally {frame.image.dispose();}
+          } finally {codec.dispose();}
+        } finally {descriptor.dispose();}
+      } finally {buffer.dispose();}
+      if(!mounted)return;
+      if(jpeg.length>2000000)throw const FormatException('Photo too large');
+      setState(() => image = base64Encode(jpeg));
     } catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('error')))); }
   }
   @override
@@ -329,7 +362,7 @@ class _EntryEditorState extends State<EntryEditor> {
     title: Text(t(kind.name)),
     content: SizedBox(width: 480, child: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       TextFormField(controller: title, maxLength: 160, autofocus: true, decoration: InputDecoration(labelText: t('title')), validator: (v) => v?.trim().isEmpty != false ? t('title') : null),
-      TextFormField(controller: detail, maxLength: 4000, maxLines: 4, decoration: InputDecoration(labelText: t(kind == EntryKind.journal ? 'gratitude' : 'notes'))),
+      TextFormField(controller: detail, maxLength: 4000, maxLines: 4, decoration: InputDecoration(labelText: t(kind == EntryKind.memories ? 'memoryStory' : kind == EntryKind.journal ? 'gratitude' : 'notes'))),
       OutlinedButton.icon(icon: const Icon(Icons.calendar_today), label: Text(MaterialLocalizations.of(context).formatMediumDate(date)), onPressed: () async {
         final chosen = await showDatePicker(context: context, initialDate: date, firstDate: DateTime(2000), lastDate: DateTime(2100));
         if (chosen != null && mounted) setState(() => date = chosen);
@@ -344,9 +377,10 @@ class _EntryEditorState extends State<EntryEditor> {
       if (categories.isNotEmpty) DropdownButtonFormField<String>(initialValue: categories.contains(category) ? category : categories.first, decoration: InputDecoration(labelText: t('category')), items: categories.map((c) => DropdownMenuItem(value: c, child: Text(t(c)))).toList(), onChanged: (v) { if (v != null) setState(() => category = v); }),
       if (quantity) TextFormField(controller: value, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t('value')), validator: numeric),
       if (hasTarget) TextFormField(controller: target, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t('target')), validator: numeric),
-      if (kind == EntryKind.finance || kind == EntryKind.health) TextFormField(controller: unit, maxLength: 12, decoration: InputDecoration(labelText: t(kind == EntryKind.finance ? 'currency' : 'unit')), validator: (v) => v?.trim().isEmpty != false ? t('unit') : null),
+      if (kind == EntryKind.finance || kind == EntryKind.health || kind==EntryKind.goals) TextFormField(controller: unit, maxLength: 12, decoration: InputDecoration(labelText: t(kind == EntryKind.finance ? 'currency' : 'unit')), validator: (v) => kind!=EntryKind.goals&&v?.trim().isEmpty != false ? t('unit') : null),
       if (kind == EntryKind.notes) DropdownButtonFormField<String>(initialValue: widget.controller.entries(EntryKind.notes).any((e) => e.id == relatedId && e.id != widget.entry?.id) ? relatedId : '', decoration: InputDecoration(labelText: t('linkedNote')), items: [DropdownMenuItem(value: '', child: Text(t('none'))), ...widget.controller.entries(EntryKind.notes).where((n) => n.id != widget.entry?.id).map((n) => DropdownMenuItem(value: n.id, child: Text(n.title, overflow: TextOverflow.ellipsis)))], onChanged: (v) => setState(() => relatedId = v ?? '')),
-      if (kind == EntryKind.vision) Row(children: [Expanded(child: OutlinedButton.icon(onPressed: pickImage, icon: const Icon(Icons.image_outlined), label: Text(t('chooseImage')))), if (image.isNotEmpty) IconButton(onPressed: () => setState(() => image = ''), icon: const Icon(Icons.close))]),
+      if ([EntryKind.vision,EntryKind.memories].contains(kind)&&image.isNotEmpty) ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.memory(base64Decode(image),height:120,width:double.infinity,fit:BoxFit.cover,errorBuilder:(_,error,stack)=>const Icon(Icons.broken_image_outlined))),
+      if ([EntryKind.vision,EntryKind.memories].contains(kind)) Row(children: [Expanded(child: OutlinedButton.icon(onPressed: pickImage, icon: const Icon(Icons.image_outlined), label: Text(t('chooseImage')))), if (image.isNotEmpty) IconButton(onPressed: () => setState(() => image = ''), icon: const Icon(Icons.close))]),
       if (hasChecklist) ...[
         Row(children: [Expanded(child: TextField(controller: checklist, decoration: InputDecoration(labelText: t('checklist')), onSubmitted: (_) => addItem())), IconButton(onPressed: addItem, icon: const Icon(Icons.add))]),
         ...items.asMap().entries.map((e) => ListTile(title: Text(e.value.text), leading: Checkbox(value: e.value.done, onChanged: (v) => setState(() => items[e.key] = e.value.copyWith(done: v ?? false))), trailing: IconButton(onPressed: () => setState(() => items.removeAt(e.key)), icon: const Icon(Icons.close)))),
@@ -354,6 +388,7 @@ class _EntryEditorState extends State<EntryEditor> {
     ])))),
     actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))), FilledButton(onPressed: () {
       if (!form.currentState!.validate()) return;
+      if(kind==EntryKind.memories&&image.isEmpty){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('chooseImage'))));return;}
       final original = widget.entry ?? PlannerEntry(id: newId(), workspace: widget.workspace, kind: kind, title: '', day: dayKey(date), state: kind == EntryKind.projects ? 'todo' : 'active');
       Navigator.pop(context, original.copyWith(title: title.text.trim(), detail: detail.text.trim(), day: dayKey(date), category: category, value: quantity ? double.parse(value.text) : 0, target: hasTarget ? double.parse(target.text) : 0, unit: unit.text.trim().toUpperCase(), checklist: items, relatedId: relatedId, attachment: image, alertMinute:alertMinute));
     }, child: Text(t('save')))],

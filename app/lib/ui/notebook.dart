@@ -48,20 +48,22 @@ class _NotebookEditorState extends State<NotebookEditor> {
   late List<InkStroke> strokes;
   List<List<double>> current=[];
   int color=0;
+  String tool='pen',paper='ruled';
+  final redo=<InkStroke>[];
   int? pointer;
   bool busy=false,dirty=false,invalid=false;
   Words get t=>Words(widget.controller.preferences.language);
   @override
   void initState() {
     super.initState();
-    try { strokes=[...InkPage.decode(widget.entry?.attachment??'').strokes]; }
+    try { final page=InkPage.decode(widget.entry?.attachment??'');strokes=[...page.strokes];paper=page.paper; }
     catch (_) { strokes=[];invalid=true; }
   }
   @override
   void dispose(){title.dispose();super.dispose();}
   List<double> point(Offset p,Size s)=>[(p.dx/s.width).clamp(0.0,1.0).toDouble(),(p.dy/s.height).clamp(0.0,1.0).toDouble()];
   void finish() {
-    if(current.isNotEmpty) strokes.add(InkStroke(color,current));
+    if(current.isNotEmpty) {strokes.add(InkStroke(color,current,tool:tool));redo.clear();}
     current=[];pointer=null;dirty=true;
   }
   Future<void> save() async {
@@ -69,7 +71,7 @@ class _NotebookEditorState extends State<NotebookEditor> {
     setState(()=>busy=true);
     try {
       final entry=widget.entry??PlannerEntry(id:newId(),workspace:workspace,kind:EntryKind.notebook,title:'',day:dayKey(DateTime.now()));
-      await widget.controller.saveEntry(entry.copyWith(title:title.text.trim(),attachment:InkPage(strokes).encode()));
+      await widget.controller.saveEntry(entry.copyWith(title:title.text.trim(),attachment:InkPage(strokes,paper).encode()));
       if(mounted) {setState(()=>dirty=false);Navigator.pop(context);}
     } catch (_) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('error')))); }
     finally {if(mounted)setState(()=>busy=false);}
@@ -84,12 +86,15 @@ class _NotebookEditorState extends State<NotebookEditor> {
       Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:Wrap(spacing:8,runSpacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:[
         for(var i=0;i<palette.length;i++) IconButton(tooltip:'${t('inkColor')} ${i+1}',onPressed:pointer!=null?null:()=>setState(()=>color=i),
           icon:Icon(color==i?Icons.radio_button_checked:Icons.circle,color:palette[i])),
-        IconButton(tooltip:t('undo'),onPressed:strokes.isEmpty||pointer!=null?null:()=>setState((){strokes.removeLast();dirty=true;}),icon:const Icon(Icons.undo)),
+        for(final mode in ['pen','marker','erase']) ChoiceChip(label:Text(t(mode)),selected:tool==mode,onSelected:pointer!=null?null:(_)=>setState(()=>tool=mode)),
+        DropdownButton<String>(value:paper,items:['ruled','dotted','blank'].map((v)=>DropdownMenuItem(value:v,child:Text(t(v)))).toList(),onChanged:pointer!=null?null:(v){if(v!=null)setState((){paper=v;dirty=true;});}),
+        IconButton(tooltip:t('undo'),onPressed:strokes.isEmpty||pointer!=null?null:()=>setState((){redo.add(strokes.removeLast());dirty=true;}),icon:const Icon(Icons.undo)),
+        IconButton(tooltip:t('redo'),onPressed:redo.isEmpty||pointer!=null?null:()=>setState((){strokes.add(redo.removeLast());dirty=true;}),icon:const Icon(Icons.redo)), 
         IconButton(tooltip:t('clearPage'),onPressed:strokes.isEmpty||pointer!=null?null:()async{
           final yes=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(title:Text(t('clearPage')),actions:[
             TextButton(onPressed:()=>Navigator.pop(d,false),child:Text(t('cancel'))),
             FilledButton(onPressed:()=>Navigator.pop(d,true),child:Text(t('clearPage')))]));
-          if(yes==true&&mounted)setState((){strokes.clear();dirty=true;});
+          if(yes==true&&mounted)setState((){strokes.clear();redo.clear();dirty=true;});
         },icon:const Icon(Icons.delete_sweep_outlined)),
       ])),
       Expanded(child:Padding(padding:const EdgeInsets.all(16),child:Center(child:AspectRatio(aspectRatio:0.7071,child:LayoutBuilder(builder:(context,box){
@@ -107,29 +112,34 @@ class _NotebookEditorState extends State<NotebookEditor> {
           },
           onPointerUp:(e){if(e.pointer==pointer)setState(finish);},
           onPointerCancel:(e){if(e.pointer==pointer)setState(finish);},
-          child:CustomPaint(painter:_PaperPainter([...strokes,if(current.isNotEmpty) InkStroke(color,current)]),size:size),
+          child:CustomPaint(painter:_PaperPainter([...strokes,if(current.isNotEmpty) InkStroke(color,current,tool:tool)],paper),size:size),
         ));
       }))))),
     ])));
 }
 
 class _PaperPainter extends CustomPainter {
-  const _PaperPainter(this.strokes);
+  const _PaperPainter(this.strokes,this.paper);
+  final String paper;
   final List<InkStroke> strokes;
   @override
   void paint(Canvas canvas,Size size) {
     canvas.drawRect(Offset.zero&size,Paint()..color=const Color(0xfffffdf5));
     final lines=Paint()..color=const Color(0xffe0e3dc)..strokeWidth=0.7;
-    for(double y=24;y<size.height;y+=24) canvas.drawLine(Offset(0,y),Offset(size.width,y),lines);
+    if(paper=='ruled')for(double y=24;y<size.height;y+=24) canvas.drawLine(Offset(0,y),Offset(size.width,y),lines);
+    if(paper=='dotted')for(double y=20;y<size.height;y+=20)for(double x=20;x<size.width;x+=20)canvas.drawCircle(Offset(x,y),.8,lines);
+    canvas.saveLayer(Offset.zero&size,Paint());
     for(final s in strokes) {
       if(s.points.isEmpty)continue;
-      final paint=Paint()..color=palette[s.color]..strokeWidth=2.3..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..style=PaintingStyle.stroke;
+      final paint=Paint()..color=(s.tool=='marker'?palette[s.color].withValues(alpha:.32):palette[s.color])..strokeWidth=(s.tool=='marker'?12:s.tool=='erase'?24:2.3)..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..style=PaintingStyle.stroke;
+      if(s.tool=='erase')paint.blendMode=BlendMode.clear;
       final first=Offset(s.points.first[0]*size.width,s.points.first[1]*size.height);
-      if(s.points.length==1){canvas.drawCircle(first,1.3,Paint()..color=palette[s.color]);continue;}
+      if(s.points.length==1){canvas.drawCircle(first,paint.strokeWidth/2,paint..style=PaintingStyle.fill);continue;}
       final path=Path()..moveTo(first.dx,first.dy);
       for(final p in s.points.skip(1))path.lineTo(p[0]*size.width,p[1]*size.height);
       canvas.drawPath(path,paint);
     }
+    canvas.restore();
   }
   @override
   bool shouldRepaint(covariant _PaperPainter oldDelegate)=>true;

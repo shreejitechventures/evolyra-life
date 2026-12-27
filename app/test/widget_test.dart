@@ -27,14 +27,23 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Evolyra Life'), findsOneWidget);
       expect(find.text('Test task'), findsOneWidget);
-      await tester.tap(find.text('Tools').last);
+      await tester.tap(find.byTooltip('Tools'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('Goals'), findsOneWidget);
-      await tester.tap(find.text('Settings').last);
+      expect(find.text('Goals'), findsWidgets);
+      await tester.ensureVisible(find.text('Settings').first);
+      await tester.tap(find.text('Settings').first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(find.text('Privacy & data'),250,scrollable:find.byType(Scrollable).first);
       expect(find.text('Privacy & data'), findsOneWidget);
+      for(final name in ['Year','Mood','Wellness','Meals','Grocery','Lists','Memories','Notes']){
+        final tab=find.text(name).first;
+        await tester.ensureVisible(tab);
+        await tester.tap(tab);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(),isNull,reason:name);
+      }
       tester.view.physicalSize = const Size(320, 700);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

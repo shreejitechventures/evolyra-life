@@ -126,17 +126,19 @@ class EvolyraApp extends StatelessWidget {
     listenable: controller,
     builder: (context, _) {
       final mode = controller.preferences.theme;
+      final seed=switch(mode){'rose'=>const Color(0xffad6b7a),'lavender'=>const Color(0xff8470a5),'linen'||'paper'=>const Color(0xff815532),_=>const Color(0xff123d32)};
+      final paper=switch(mode){'rose'=>const Color(0xfffff5f4),'lavender'=>const Color(0xfffaf6ff),'linen'||'paper'=>const Color(0xfffff9ee),_=>const Color(0xfffffcf3)};
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'Evolyra Life',
         locale: Locale(controller.preferences.language),
         supportedLocales: const [Locale('en'), Locale('gu'), Locale('hi')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        themeMode: mode == 'dark' ? ThemeMode.dark : (mode == 'light'||mode=='paper') ? ThemeMode.light : ThemeMode.system,
+        themeMode: mode == 'dark'||mode=='night' ? ThemeMode.dark : mode=='system'?ThemeMode.system:ThemeMode.light,
         theme: ThemeData(
-          colorScheme: mode=='paper'?ColorScheme.fromSeed(seedColor:const Color(0xff815532),surface:const Color(0xfffff9ee)):ColorScheme.fromSeed(seedColor: const Color(0xff123d32)),
+          colorScheme: ColorScheme.fromSeed(seedColor:seed,surface:paper),
           fontFamilyFallback:const ['NotoSansGujarati','NotoSansDevanagari'],
-          scaffoldBackgroundColor:mode=='paper'?const Color(0xfff7edda):const Color(0xfff7f7ef),
+          scaffoldBackgroundColor:const Color(0xffe7ede3),
           useMaterial3: true,
           visualDensity: VisualDensity.standard,
         ),

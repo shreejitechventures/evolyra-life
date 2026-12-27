@@ -32,7 +32,7 @@ jobs:
       - run: flutter analyze --no-fatal-infos
         working-directory: app
       - name: Run domain tests
-        run: flutter test test/planner_test.dart test/backup_cipher_test.dart test/snapshot_test.dart test/entry_test.dart test/cloud_backup_test.dart test/ink_test.dart test/pdf_planner_test.dart test/quick_capture_test.dart test/auth_test.dart test/sync_test.dart test/automation_test.dart test/ai_test.dart test/day_architect_test.dart test/calendar_exchange_test.dart test/sponsor_test.dart test/offline_vault_test.dart test/reminders_test.dart test/google_calendar_test.dart --reporter expanded
+        run: flutter test test/planner_test.dart test/backup_cipher_test.dart test/snapshot_test.dart test/entry_test.dart test/cloud_backup_test.dart test/ink_test.dart test/diary_test.dart test/pdf_planner_test.dart test/quick_capture_test.dart test/auth_test.dart test/sync_test.dart test/automation_test.dart test/ai_test.dart test/day_architect_test.dart test/calendar_exchange_test.dart test/sponsor_test.dart test/offline_vault_test.dart test/reminders_test.dart test/google_calendar_test.dart --reporter expanded
         timeout-minutes: 8
         working-directory: app
       - name: Run widget smoke test
@@ -97,3 +97,55 @@ jobs:
           name: evolyra-life-windows-installer
           path: dist/
           if-no-files-found: error
+
+  ios-simulator:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.4'
+      - run: python3 tools/bootstrap_platforms.py ios
+      - run: flutter pub get
+        working-directory: app
+      - run: dart run flutter_launcher_icons
+        working-directory: app
+      - run: flutter build ios --simulator --debug
+        working-directory: app
+      - uses: actions/upload-artifact@v6
+        with:
+          name: evolyra-life-ios-simulator
+          path: app/build/ios/iphonesimulator/Runner.app
+
+  release-candidate:
+    needs: [android-web, windows]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: evolyra-life-*
+          path: release-inputs
+      - name: Prepare versioned downloads
+        run: |
+          mkdir -p release-assets
+          cp release-inputs/evolyra-life-android-debug/app-debug.apk release-assets/Evolyra-Life-0.2.0-Android-debug.apk
+          cp release-inputs/evolyra-life-windows-installer/Evolyra-Life-Windows-x64-Preview.exe release-assets/Evolyra-Life-0.2.0-Windows-x64.exe
+          (cd release-inputs/evolyra-life-web && zip -qr ../../release-assets/Evolyra-Life-0.2.0-Web.zip .)
+          (cd release-assets && sha256sum *.apk *.exe *.zip > SHA256SUMS.txt)
+      - name: Publish tested prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=v0.2.0-rc.1
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite it."
+            exit 1
+          fi
+          gh release create "$tag" release-assets/* --target "$GITHUB_SHA" --title "Evolyra Life 0.2.0 — Diary Release Candidate" --prerelease --notes-file docs/DIARY_RELEASE.md

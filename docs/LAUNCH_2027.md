@@ -3,6 +3,8 @@
 ## Product listing
 **Product name:** Evolyra Life — Free Digital Planner for 2027
 **Short description:** Free open-source offline-first digital planner, habit tracker, goal planner, budget organizer and private journal for Windows, Android tablets and web.
+**Company:** Shreeji Tech Ventures — AI, blockchain and cross-platform application development.
+**GitHub About:** Evolyra Life — free, offline-first 2027 digital planner, habits, goals, budgets and memories for Android, iPhone, Windows and web. By Shreeji Tech Ventures (AI, blockchain & app development).
 **Website:** https://evolyra-life-app.annualbard1024.chatgpt.site
 **Downloads:** https://github.com/shreejitechventures/evolyra-life/releases/latest
 **Feedback:** https://github.com/shreejitechventures/evolyra-life/issues/new/choose

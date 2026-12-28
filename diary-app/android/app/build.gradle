@@ -17,6 +17,14 @@ android {
             debuggable false
             if (releaseSigning) signingConfig signingConfigs.release
         }
+        // Temporary, separately installed evaluation edition; not the Play Store app.
+        preview {
+            initWith release
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview.1'
+            debuggable false
+            manifestPlaceholders = [appLabel: 'Evolyra Life Preview']
+        }
     }
     namespace 'com.shreejitechventures.evolyralife.diary'
     compileSdk 36
@@ -26,6 +34,7 @@ android {
         targetSdk 36
         versionCode 120
         versionName '1.2.0'
+        manifestPlaceholders = [appLabel: 'Evolyra Life']
     }
     sourceSets { main { assets.srcDirs = ['../../www'] } }
     compileOptions {

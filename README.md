@@ -2,7 +2,7 @@
 
 ![Evolyra Life product logo](assets/brand/product-logo.png)
 
-**Plan. Progress. Evolve.** A free, privacy-first digital diary, habit tracker, goal planner and personal finance organizer for Android phones, tablets, iPad browsers, Windows PC and web. Built and maintained by **Shreeji Tech Ventures**.
+**Plan. Progress. Evolve.** A free, privacy-first digital diary, habit tracker, goal planner and personal finance organizer for Android phones, tablets, iPad browsers, Windows PC and web. Built and maintained by **Shreeji Tech Ventures**, developing AI, blockchain and cross-platform applications.
 
 [**Start your free 2027 planner**](https://evolyra-life-app.annualbard1024.chatgpt.site) · [Download for Windows](https://github.com/shreejitechventures/evolyra-life/releases/latest) · [Share feedback](https://github.com/shreejitechventures/evolyra-life/issues/new/choose) · [About & feedback](https://evolyra-life-app.annualbard1024.chatgpt.site/about.html) · [Privacy policy](https://evolyra-life-app.annualbard1024.chatgpt.site/privacy.html)
 
@@ -22,11 +22,13 @@ All 15 sections and 8 diary covers are available in the stable public edition. U
 | Platform | How to use |
 |---|---|
 | Windows PC | [Stable installer and web download](https://github.com/shreejitechventures/evolyra-life/releases/latest). The existing installer is explicitly unsigned. |
-| Android phone / tablet | [Open the public web app](https://evolyra-life-app.annualbard1024.chatgpt.site) and use the browser's install / Add to Home screen option where supported. Native store distribution is pending. |
-| iPad / iPhone | Use Safari and Add to Home Screen. |
+| Android phone / tablet | [Download the temporary native Android preview APK](https://github.com/shreejitechventures/evolyra-life/releases/tag/v1.2.0-android-preview.1) (evaluation only), or [open the web app](https://evolyra-life-app.annualbard1024.chatgpt.site). Play Store distribution is pending. |
+| iPad / iPhone | [Install the web app from Safari](https://evolyra-life-app.annualbard1024.chatgpt.site) using Share → Add to Home Screen. An installable iOS IPA for unrestricted public download is not available. |
 | Web | Open in a modern HTTPS browser; offline use is supported after the app loads and caches. |
 
 The [1.2.0 release candidate](https://github.com/shreejitechventures/evolyra-life/releases/tag/v1.2.0-rc.1) adds Google Drive and Microsoft OneDrive personal-cloud sync, a portable Windows ZIP, and Microsoft Store MSIX packaging. Provider registrations and live tests are required before connecting real accounts. Microsoft Store listing and SignPath Foundation signing are not approved or published yet. The existing 1.0 public app remains available while we test improvements.
+
+The temporary Android preview uses a distinct package ID and a one-release signing key. It is not an update to the future Google Play app. Export an encrypted backup before uninstalling or switching editions. See [mobile distribution and migration](docs/MOBILE_DISTRIBUTION.md).
 
 ## Help shape Evolyra Life
 

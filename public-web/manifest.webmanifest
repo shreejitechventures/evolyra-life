@@ -1,0 +1,7 @@
+{
+  "id": "./", "name":"Evolyra Life", "short_name":"Evolyra",
+  "description":"Your private life planner and digital diary",
+  "start_url":"./index.html","scope":"./","display":"standalone",
+  "background_color":"#e4e9df","theme_color":"#174e43",
+  "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}]
+}

@@ -1,0 +1,27 @@
+/* Original diary cover artwork and palette, adapted as an opening book. */
+.welcomeMode .wrap{width:min(1180px,96%);max-width:1180px;padding:0 10px;margin:auto}
+.welcomeMode .wrap header{padding:22px 4px 20px;gap:12px}
+.welcomeMode #top{display:flex;justify-content:flex-end}
+.welcomeMode .brand img{display:block}
+.welcomePrivate{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.welcomeDesk{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:13px;padding:9px;background:#284f44;border-radius:23px;box-shadow:0 17px 42px #142f2529}
+.welcomePaper{min-width:0;border-radius:15px;background:var(--paper);padding:28px;background-image:radial-gradient(#836c4410 .85px,transparent .9px);background-size:16px 16px}
+.welcomeIntro{padding-bottom:13px}
+.welcomeIntro h1{font-size:clamp(1.9rem,3.2vw,2.8rem);margin:4px 0 10px}
+.welcomeCovers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.welcomeCover{min-width:0;display:flex;flex-direction:column;gap:5px;align-items:stretch;border:2px solid transparent;border-radius:13px;padding:5px;text-align:center;font-size:.76rem;color:var(--ink)}
+.welcomeCover.chosen{border-color:var(--deep);background:var(--pale)}
+.welcomeCover .cover{min-height:0;padding:8px}
+.welcomeCover .cover>div{padding:6px;gap:4px}
+.welcomeCover .cover strong{font-size:clamp(1.25rem,2.2vw,2rem)}
+.welcomeCover .cover span,.welcomeCover .cover small{font-size:clamp(.38rem,.65vw,.62rem);letter-spacing:.4px}
+.welcomeCover .cover em{font-size:clamp(.65rem,1vw,1rem)}
+.welcomeChoice{margin:15px 3px 0;color:var(--muted);font-size:.88rem}
+.welcomeAccount h2{font-size:1.65rem;margin-bottom:10px}
+.welcomeAccount .muted{font-size:.86rem;line-height:1.6;margin-bottom:10px}
+.welcomeButton{width:100%;justify-content:center;margin-top:10px;min-height:44px}
+.welcomeHint{display:block;font-size:.76rem;line-height:1.5;margin-top:12px}
+.welcomeDivider{height:1px;background:var(--line);margin:25px 0 20px}
+.welcomeMode footer{padding:16px 0}
+@media(max-width:900px){.welcomeDesk{grid-template-columns:1fr;gap:6px}.welcomePaper{padding:22px}.welcomeCovers{gap:8px}.welcomeAccount h2{font-size:1.5rem}}
+@media(max-width:520px){.welcomeMode .wrap{width:100%;padding:0 7px}.welcomeMode .wrap header{padding:12px 4px}.welcomeMode .wrap .brand{font-size:1.25rem}.welcomePrivate{font-size:.64rem}.welcomeDesk{padding:5px;border-radius:16px}.welcomePaper{padding:15px 10px;border-radius:12px}.welcomeIntro h1{font-size:1.9rem}.welcomeIntro .muted{font-size:.79rem}.welcomeCovers{gap:4px}.welcomeCover{padding:3px;border-radius:9px;font-size:.63rem;gap:4px}.welcomeCover .cover{padding:3px;border-radius:6px}.welcomeCover .cover>div{padding:2px;gap:3px}.welcomeCover .cover strong{font-size:1.15rem}.welcomeCover .cover em{font-size:.62rem}.welcomeCover .cover small{font-size:.42rem}.welcomeCover .cover span{font-size:.35rem}.welcomeAccount{padding:18px 14px}}

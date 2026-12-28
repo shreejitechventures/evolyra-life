@@ -1,0 +1,1 @@
+(()=>{const q=new URLSearchParams(location.search),state=q.get('state'),code=q.get('code');history.replaceState(null,'',location.pathname);if(window.opener&&state){window.opener.postMessage({type:'evolyraOAuth',state,code},location.origin);window.close()}else{document.getElementById('status').textContent='Return to Evolyra Life and try connecting again.'}})();

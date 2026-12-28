@@ -41,9 +41,17 @@ sealed class DiaryWindow : Form {
             core.WebResourceRequested += (_,e)=>{
                 if(!Local(e.Request.Uri)&&!e.Request.Uri.StartsWith("blob:https://evolyra.local/",StringComparison.Ordinal)&&!e.Request.Uri.StartsWith("data:",StringComparison.Ordinal))e.Response=env.CreateWebResourceResponse(null,403,"Forbidden","");
             };
-            core.WebMessageReceived += (_,e)=>{
+            core.WebMessageReceived += async (_,e)=>{
                 if(!Local(e.Source))return;
-                try{using var message=JsonDocument.Parse(e.WebMessageAsJson);if(message.RootElement.GetProperty("type").GetString()=="print")core.ShowPrintUI(CoreWebView2PrintDialogKind.Browser);}catch(Exception ex) when (ex is JsonException || ex is KeyNotFoundException || ex is InvalidOperationException){}
+                try{
+                    using var message=JsonDocument.Parse(e.WebMessageAsJson);
+                    var root=message.RootElement;var type=root.GetProperty("type").GetString();
+                    if(type=="print")core.ShowPrintUI(CoreWebView2PrintDialogKind.Browser);
+                    else if(type=="cloudRequest"){
+                        var response=await CloudTransport.Request(root);
+                        if(Local(core.Source))core.PostWebMessageAsJson(JsonSerializer.Serialize(response));
+                    }else if(type=="openCloudLogin")CloudTransport.OpenLogin(root.GetProperty("url").GetString());
+                }catch(Exception ex) when (ex is JsonException || ex is KeyNotFoundException || ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception){}
             };
             core.DownloadStarting += (_,e)=>{
                 string name=Path.GetFileName(e.ResultFilePath);

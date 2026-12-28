@@ -1,17 +1,18 @@
-# Evolyra Life 1.0.0 — Public release
+# Evolyra Life 1.1.0 RC — Personal cloud and Windows signing
 
-**Free personal and business diary by Shreeji Tech Ventures.** The approved design, eight cover choices, and 15 planner sections are retained across phones, tablets, desktop and web.
+This release candidate retains the 15 approved planner sections and 8 covers. The stable public release remains 1.0.0 until the owner configures and verifies the live integrations.
 
-- Daily/weekly/monthly/yearly planning, goals, mood pixels, habits, health logs, meals, grocery lists, important dates, budget/savings, memories with photo captions, and handwritten notes.
-- Guest offline mode, email-labelled password-encrypted local accounts, lock/switch, and encrypted backup/restore. No online identity verification, password reset or automatic cloud sync.
-- Local account deletion, clear privacy and support information, and protection against concurrent tabs overwriting newer diary data.
-- Planner data stays on the device. Guest storage is not app-encrypted; private accounts use AES-GCM with PBKDF2-SHA256. Export encrypted backups to your own storage before uninstalling or clearing data.
-- Public web app: https://evolyra-life-app.annualbard1024.chatgpt.site
-- Privacy policy: https://evolyra-life-app.annualbard1024.chatgpt.site/privacy.html
-- Support: https://github.com/shreejitechventures/evolyra-life/issues (never share sensitive records on public issues).
+## Personal cloud
+- Personal Microsoft/OneDrive OAuth: web authorization code + PKCE, Windows and Android device-code sign-in using official Microsoft login. A separate encrypted local vault matching the account email must be created or unlocked.
+- Only the provider's personal app folder (Files.ReadWrite.AppFolder) and profile (User.Read) are requested, with no company-operated diary-data server. No provider OAuth secret is embedded.
+- Cloud passphrase is separate from local vault password; AES-GCM, PBKDF2-SHA256 (600,000 iterations), identity and revision-bound authentication. Encrypted snapshots include memories/photos, handwriting, goals and every planner record.
+- Automatic reconciliation once per minute while unlocked, connected and not being edited. Tokens and cloud passphrase are not persisted. Reconnect after closing/locking. Concurrent edits yield distinct append-only revisions and explicit conflict choices; history is retained. Export a separate backup before resolving conflicts.
+- The cloud folder and account email belong to the user; records are not emailed. The current implementation supports personal Microsoft accounts; Google and Apple cloud connections are not enabled. Actual sync is disabled until the publisher registers and supplies its public Microsoft client ID. No live provider or physical-device test is represented by the mocked automated tests.
+- Cloud revision limit: 12 MB plaintext per revision. Oversize diaries can still use encrypted manual backup. No automatic deletion of revision history. Cloud capacity is limited by the user's provider quota.
 
-## Platform and distribution notes
+## Windows signing
+The signing workflow supports an organization-controlled Windows Authenticode signing certificate accessible in the Windows certificate store, signs launcher, setup and uninstaller and verifies the trusted publisher and timestamp. Without a configured trusted certificate the download is explicitly unsigned, not a production-signed installer.
 
-Web (including installable PWA on compatible browsers) and Windows x64 share the same frontend. Windows installer is **unsigned** and needs Microsoft Edge WebView2 Runtime. Android production builds target API 36; APK/AAB are signed only when owner-managed signing secrets are supplied, and unsigned files are not distributed as installable release assets. Native iOS/iPadOS and Play/Microsoft Store listings are not yet published. Advertising is not activated. The prior Flutter edition in the repository has a different data format; keep its backup separately. Upgrade from test Android snapshots only after verifying your encrypted backup (debug and release signatures differ).
+Android production APK/AAB continues to require owner-managed signing secrets. The release is a **pre-release** until genuine credentials, physical device tests and provider/store verification are complete.
 
-Verify downloads using SHA256SUMS.txt. Automated testing verifies shared assets and diary workflows; it is not a substitute for physical-device store testing.
+Setup instructions: [docs/CLOUD_AND_WINDOWS_SIGNING.md](https://github.com/shreejitechventures/evolyra-life/blob/main/docs/CLOUD_AND_WINDOWS_SIGNING.md).

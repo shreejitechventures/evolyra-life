@@ -15,6 +15,10 @@ One approved diary interface, eight original covers and fifteen sections: Today,
 
 [Release notes](diary-app/RELEASE.md) · [Production distribution checklist](docs/PRODUCTION_RELEASE.md)
 
+## 1.1 cloud and signing candidate
+
+The candidate prepares OneDrive OAuth, encrypted append-only multi-device synchronization and a trusted Windows publisher signing workflow. Live cloud registration and a trusted certificate remain owner activation gates. [Activation guide](docs/CLOUD_AND_WINDOWS_SIGNING.md). Stable 1.0 public release remains in place.
+
 ## Build from source
 
 The current approved frontend is `diary-app/www`; the native Android and Windows hosts package these exact assets. For local browser testing, run `python -m http.server 8080 --directory diary-app/www` and open http://localhost:8080. Use HTTPS for public hosting. CI tests the interface at phone, tablet and desktop sizes and builds native packages.

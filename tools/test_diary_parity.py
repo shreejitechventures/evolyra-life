@@ -187,7 +187,7 @@ def run():
             assert conflict
             assert p.evaluate("diaryStorage.read().then(s=>s.name)")=='Newer diary'
             click(p,'productionInfo')
-            assert p.get_by_text('Evolyra Life 1.0.0 · Free planner',exact=True).count()==1
+            assert p.get_by_text('Evolyra Life 1.1.0 · Free planner',exact=True).count()==1
             click(p,'close')
             account(p,'delete@example.test','delete-private-vault-123',create=True)
             click(p,'deleteLocalAccount')

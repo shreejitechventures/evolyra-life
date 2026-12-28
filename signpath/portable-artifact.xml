@@ -1,0 +1,6 @@
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="EvolyraLifeDiary.exe"><authenticode-sign/></pe-file>
+    <pe-file path="EvolyraLifeDiary.dll"><authenticode-sign/></pe-file>
+  </zip-file>
+</artifact-configuration>

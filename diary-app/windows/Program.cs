@@ -47,8 +47,8 @@ sealed class DiaryWindow : Form {
                     using var message=JsonDocument.Parse(e.WebMessageAsJson);
                     var root=message.RootElement;var type=root.GetProperty("type").GetString();
                     if(type=="print")core.ShowPrintUI(CoreWebView2PrintDialogKind.Browser);
-                    else if(type=="cloudRequest"){
-                        var response=await CloudTransport.Request(root);
+                    else if(type=="cloudRequest"||type=="googleAuth"){
+                        var response=type=="googleAuth"?await GoogleDesktopAuth.Authorize(root):await CloudTransport.Request(root);
                         if(Local(core.Source))core.PostWebMessageAsJson(JsonSerializer.Serialize(response));
                     }else if(type=="openCloudLogin")CloudTransport.OpenLogin(root.GetProperty("url").GetString());
                 }catch(Exception ex) when (ex is JsonException || ex is KeyNotFoundException || ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception){}

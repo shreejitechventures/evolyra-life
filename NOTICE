@@ -1,0 +1,13 @@
+Evolyra Life
+Copyright 2026 Shreeji Tech Ventures
+
+The original Evolyra Life software source code is licensed under the Apache License,
+Version 2.0. Third-party software, libraries, fonts and assets retain their applicable
+licenses. The Apache license does not grant rights to use the Evolyra Life or Shreeji
+Tech Ventures trademarks or logos as a brand or to imply endorsement.
+
+Open Sans font: Digitized data copyright (c) 2010–2011, Google Corporation.
+See diary-app/www/LICENSE-OpenSans and diary-app/www/font-license.txt.
+Windows distribution includes Microsoft .NET and WebView2 redistributable components;
+the separately installed WebView2 Runtime is provided by Microsoft. Android optional
+Google sign-in uses Google Play services. See respective provider license terms.

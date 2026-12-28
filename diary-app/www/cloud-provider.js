@@ -10,25 +10,31 @@ const EvolyraCloudProvider=(()=>{
   globalThis.evolyraCloudResponse=(result)=>{const p=pending.get(result.id);if(p){pending.delete(result.id);clearTimeout(p.timeout);p.resolve(result)}};
   if(globalThis.chrome?.webview)chrome.webview.addEventListener('message',e=>{if(e.data?.type==='cloudResponse')globalThis.evolyraCloudResponse(e.data)});
   function safeDownload(url){const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(['onedrive.live.com','api.onedrive.com'].includes(u.hostname)||/(^|\.)(1drv\.com|onedrive\.com|storage\.live\.com|sharepoint\.com)$/.test(u.hostname))}
+  function nativeCall(type,fields,timeoutMs=90000){
+    const id=String(++sequence);
+    return new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>{pending.delete(id);reject(Error('Cloud request timed out.'))},timeoutMs);
+      pending.set(id,{resolve,reject,timeout});
+      const message={type,id,...fields};
+      try{
+        if(globalThis.EvolyraAndroid){
+          if(type==='googleAuth')EvolyraAndroid.googleAuth(JSON.stringify(message));
+          else EvolyraAndroid.cloudRequest(JSON.stringify(message));
+        }else chrome.webview.postMessage(message);
+      }catch{clearTimeout(timeout);pending.delete(id);reject(Error('Cloud connection unavailable.'))}
+    }).then(r=>{if(r.error)throw Error(type==='googleAuth'?'Google sign-in was cancelled or unavailable. Check your registered client and try again.':'Cloud connection unavailable. Try again online.');return r});
+  }
   async function request(url,{method='GET',headers={},body}={}){
-    if(native){
-      const id=String(++sequence);
-      return new Promise((resolve,reject)=>{
-        const timeout=setTimeout(()=>{pending.delete(id);reject(Error('Cloud request timed out.'))},90000);
-        pending.set(id,{resolve,reject,timeout});
-        const message={type:'cloudRequest',id,url,method,headers,body:body??''};
-        try{if(globalThis.EvolyraAndroid)EvolyraAndroid.cloudRequest(JSON.stringify(message));else chrome.webview.postMessage(message)}catch{clearTimeout(timeout);pending.delete(id);reject(Error('Cloud connection unavailable.'))}
-      }).then(r=>{if(r.error)throw Error('Cloud connection unavailable. Try again online.');return r});
-    }
+    if(native)return nativeCall('cloudRequest',{url,method,headers,body:body??''});
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
     try{
       const r=await fetch(url,{method,headers,body,cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal,referrerPolicy:'no-referrer'});
       const length=Number(r.headers.get('Content-Length'));if(length>17000000)throw Error('Cloud response too large.');
-      if(!r.body)return {status:r.status,body:''};
+      if(!r.body)return {status:r.status,body:'',location:r.headers.get('Location')||''};
       const reader=r.body.getReader(),chunks=[];let size=0;
       while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>17000000){await reader.cancel();throw Error('Cloud response too large.')}chunks.push(value)}
       const joined=new Uint8Array(size);let offset=0;for(const b of chunks){joined.set(b,offset);offset+=b.length}
-      return {status:r.status,body:new TextDecoder().decode(joined)};
+      return {status:r.status,body:new TextDecoder().decode(joined),location:r.headers.get('Location')||''};
     }finally{clearTimeout(timer)}
   }
   async function token(form){const r=await request(authority+'/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...form,client_id:client}).toString()});return JSON.parse(r.body)}
@@ -95,5 +101,5 @@ const EvolyraCloudProvider=(()=>{
       disconnect(){disconnected=true;creds={}}
     };
   }
-  return {enabled,native,connect,external};
+  return {enabled,native,connect,external,request,nativeCall};
 })();

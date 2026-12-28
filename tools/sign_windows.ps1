@@ -35,5 +35,5 @@ try{
   $command='$q'+$signtool+'$q sign /sha1 '+$Thumbprint+' /fd SHA256 /tr '+$TimestampUrl+' /td SHA256 $q$f$q'
   & $compiler '/DSignedRelease=1' ("/SEvolyraSign="+$command) evolyra-diary.iss
   if($LASTEXITCODE -ne 0){throw 'Signed installer build failed'}
-  Verify (Resolve-Path dist/Evolyra-Life-1.1.0-Windows-x64.exe).Path
+  Verify (Resolve-Path dist/Evolyra-Life-1.2.0-Windows-x64.exe).Path
 }finally{Pop-Location}

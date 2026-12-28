@@ -8,6 +8,8 @@ on:
       - "tools/test_cloud_core.cjs"
       - "tools/test_cloud_browser.py"
       - "tools/sign_windows.ps1"
+      - "tools/package_msix.ps1"
+      - "tools/test_google_browser.py"
       - ".github/workflows/diary-release.yml"
   workflow_dispatch:
 permissions:
@@ -32,6 +34,8 @@ jobs:
         run: python tools/test_diary_parity.py
       - name: Exercise cloud sign-in and sync against a mocked provider
         run: python tools/test_cloud_browser.py
+      - name: Exercise Google sign-in and encrypted Drive sync against a mocked provider
+        run: python tools/test_google_browser.py
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -39,11 +43,11 @@ jobs:
           path: diary-qa/
           if-no-files-found: ignore
       - name: Package the exact shared web app
-        run: cd diary-app/www && zip -qr ../../Evolyra-Life-1.1.0-Web.zip .
+        run: cd diary-app/www && zip -qr ../../Evolyra-Life-1.2.0-Web.zip .
       - uses: actions/upload-artifact@v6
         with:
           name: diary-web
-          path: Evolyra-Life-1.1.0-Web.zip
+          path: Evolyra-Life-1.2.0-Web.zip
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -95,11 +99,11 @@ jobs:
           if [[ -f "$out/apk/release/app-release.apk" ]]; then
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$out/apk/release/app-release.apk"
             jarsigner -verify "$out/bundle/release/app-release.aab"
-            cp "$out/apk/release/app-release.apk" android-output/Evolyra-Life-1.1.0-Android.apk
-            cp "$out/bundle/release/app-release.aab" android-output/Evolyra-Life-1.1.0-Android.aab
+            cp "$out/apk/release/app-release.apk" android-output/Evolyra-Life-1.2.0-Android.apk
+            cp "$out/bundle/release/app-release.aab" android-output/Evolyra-Life-1.2.0-Android.aab
           else
-            cp "$out/apk/release/app-release-unsigned.apk" android-output/Evolyra-Life-1.1.0-Android-unsigned.apk
-            cp "$out/bundle/release/app-release.aab" android-output/Evolyra-Life-1.1.0-Android-unsigned.aab
+            cp "$out/apk/release/app-release-unsigned.apk" android-output/Evolyra-Life-1.2.0-Android-unsigned.apk
+            cp "$out/bundle/release/app-release.aab" android-output/Evolyra-Life-1.2.0-Android-unsigned.aab
             echo '::notice::Android release built unsigned; set owner-managed signing secrets before distributing.'
           fi
       - uses: actions/upload-artifact@v6
@@ -155,7 +159,7 @@ jobs:
             if($LASTEXITCODE -ne 0){throw 'Installer failed'}
             Write-Host '::notice::No owner signing certificate configured; installer is explicitly unsigned.'
           }
-          $setup = (Resolve-Path $(if($signed){'dist/Evolyra-Life-1.1.0-Windows-x64.exe'}else{'dist/Evolyra-Life-1.1.0-Windows-x64-unsigned.exe'})).Path
+          $setup = (Resolve-Path $(if($signed){'dist/Evolyra-Life-1.2.0-Windows-x64.exe'}else{'dist/Evolyra-Life-1.2.0-Windows-x64-unsigned.exe'})).Path
           $dest = Join-Path $env:RUNNER_TEMP ("EvolyraDiarySmoke-"+[guid]::NewGuid())
           $install = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=""$dest""" -Wait -PassThru
           if($install.ExitCode -ne 0){throw 'Install failed'}
@@ -168,10 +172,35 @@ jobs:
           }
           $uninstall = Start-Process "$dest/unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if($uninstall.ExitCode -ne 0 -or (Test-Path "$dest/EvolyraLifeDiary.exe")){throw 'Uninstall failed'}
+      - name: Build and verify portable Windows ZIP and MSIX submission package
+        shell: pwsh
+        working-directory: diary-app/windows
+        env:
+          WINDOWS_STORE_PACKAGE_NAME: ${{ vars.WINDOWS_STORE_PACKAGE_NAME }}
+          WINDOWS_STORE_PUBLISHER: ${{ vars.WINDOWS_STORE_PUBLISHER }}
+          WINDOWS_STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.WINDOWS_STORE_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $portable=Join-Path (Get-Location).Path 'dist/Evolyra-Life-1.2.0-Windows-x64-portable.zip'
+          Compress-Archive -Path publish/* -DestinationPath $portable -Force
+          $check=Join-Path $env:RUNNER_TEMP ('EvolyraPortable-'+[guid]::NewGuid())
+          Expand-Archive -Path $portable -DestinationPath $check
+          Get-ChildItem ../www -File | ForEach-Object {
+            if((Get-FileHash $_.FullName).Hash -ne (Get-FileHash (Join-Path $check ("www/"+$_.Name))).Hash){throw "Portable ZIP asset mismatch: $_"}
+          }
+          if(!(Test-Path "$check/EvolyraLifeDiary.exe")){throw 'Portable ZIP launcher missing'}
+          Remove-Item $check -Recurse -Force
+          & ../../tools/package_msix.ps1 -ProjectDir (Get-Location).Path
       - uses: actions/upload-artifact@v6
         with:
           name: diary-windows
-          path: diary-app/windows/dist/Evolyra-Life-1.1.0-Windows-x64*.exe
+          path: |
+            diary-app/windows/dist/Evolyra-Life-1.2.0-Windows-x64*.exe
+            diary-app/windows/dist/Evolyra-Life-1.2.0-Windows-x64-portable.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: diary-msix-store-preparation
+          path: diary-app/windows/dist/Evolyra-Life-1.2.0-Store-*.msix
   release:
     needs: [web-parity, android, windows]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -190,19 +219,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir release-assets
-          cp inputs/diary-windows/*.exe inputs/diary-web/*.zip release-assets/
-          if [[ -f inputs/diary-android/Evolyra-Life-1.1.0-Android.apk ]]; then
-            cp inputs/diary-android/Evolyra-Life-1.1.0-Android.{apk,aab} release-assets/
+          cp inputs/diary-windows/*.exe inputs/diary-windows/*.zip inputs/diary-web/*.zip release-assets/
+          if [[ -f inputs/diary-android/Evolyra-Life-1.2.0-Android.apk ]]; then
+            cp inputs/diary-android/Evolyra-Life-1.2.0-Android.{apk,aab} release-assets/
           fi
           (cd release-assets && sha256sum * > SHA256SUMS.txt)
-          if gh release view v1.1.0-rc.1 >/dev/null 2>&1; then
+          if gh release view v1.2.0-rc.1 >/dev/null 2>&1; then
             echo 'Stable release exists; no release assets will be overwritten.'
             exit 0
           fi
           cp diary-app/RELEASE.md release-notes.md
-          if [[ -f release-assets/Evolyra-Life-1.1.0-Android.apk ]]; then
+          if [[ -f release-assets/Evolyra-Life-1.2.0-Android.apk ]]; then
             printf '\nAndroid signed artifacts included. Store publication is a separate step.\n' >> release-notes.md
           else
             printf '\nAndroid ZIP artifacts in CI are unsigned; no production APK is included. Use the web edition until owner-managed signing is configured.\n' >> release-notes.md
           fi
-          gh release create v1.1.0-rc.1 release-assets/* --target "$GITHUB_SHA" --title "Evolyra Life 1.1.0 — Cloud and signing candidate" --prerelease --notes-file release-notes.md
+          gh release create v1.2.0-rc.1 release-assets/* --target "$GITHUB_SHA" --title "Evolyra Life 1.2.0 — Google Drive, OneDrive and Windows distribution candidate" --prerelease --notes-file release-notes.md

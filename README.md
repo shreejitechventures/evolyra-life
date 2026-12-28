@@ -1,30 +1,49 @@
-# Evolyra Life
+# Evolyra Life – Free Digital Planner, Life Organizer & Journal for 2027
 
-**Plan. Progress. Evolve.** — A free local-first personal and business diary by **Shreeji Tech Ventures**.
+![Evolyra Life product logo](assets/brand/product-logo.png)
 
-[Open Evolyra Life](https://evolyra-life-app.annualbard1024.chatgpt.site) · [Downloads](https://github.com/shreejitechventures/evolyra-life/releases) · [Privacy policy](https://evolyra-life-app.annualbard1024.chatgpt.site/privacy.html) · [Support](https://github.com/shreejitechventures/evolyra-life/issues)
+**Plan. Progress. Evolve.** A free, privacy-first digital diary, habit tracker, goal planner and personal finance organizer for Android phones, tablets, iPad browsers, Windows PC and web. Built and maintained by **Shreeji Tech Ventures**.
 
-## Production release 1.0.0
+[**Start your free 2027 planner**](https://evolyra-life-app.annualbard1024.chatgpt.site) · [Download for Windows](https://github.com/shreejitechventures/evolyra-life/releases/latest) · [Share feedback](https://github.com/shreejitechventures/evolyra-life/issues/new/choose) · [Privacy policy](https://evolyra-life-app.annualbard1024.chatgpt.site/privacy.html)
 
-One approved diary interface, eight original covers and fifteen sections: Today, Week, Month, Year, Habits, Mood, Goals, Finance, Health, Meals, Grocery, Lists, Memories, Notes and Settings. The same frontend powers Android phones and tablets, Windows desktop, web and iPad browsers.
+## Make 2027 your year
 
-- Free core planner and no feature paywalls.
-- Local offline diaries and optional password-encrypted local accounts (email is a local label).
-- Encrypted portable backups, personal cloud storage by file picker or manual upload, local deletion and restore. Automatic cloud synchronization and verified online account login are not available.
-- No advertising, remote AI, analytics SDK or developer-operated diary-data server in 1.0.0.
+Choose your diary cover, plan today, organize the week, track your goals and habits, record your mood and keep personal memories. Evolyra Life brings the approved notebook interface to every screen size. No paid planner subscription is required.
 
-[Release notes](diary-app/RELEASE.md) · [Production distribution checklist](docs/PRODUCTION_RELEASE.md)
+| Plan your life | Build your future | Remember what matters |
+|---|---|---|
+| Daily priorities, tasks, week/month/year calendar | Goals, savings targets, budgets and expenses | Photo memories, written stories and handwritten notes |
+| Habit tracker, year-in-pixels mood tracker | Meal plans, grocery lists and health logs | Important dates, books, movies and personal lists |
 
-## 1.1 cloud and signing candidate
+All 15 sections and 8 diary covers are available in the stable public edition. Use offline guest mode or a password-encrypted local account. Your personal diary is stored on your device; encrypted backup files can be saved to your own cloud storage. No Shreeji Tech Ventures diary-data server.
 
-The candidate prepares OneDrive OAuth, encrypted append-only multi-device synchronization and a trusted Windows publisher signing workflow. Live cloud registration and a trusted certificate remain owner activation gates. [Activation guide](docs/CLOUD_AND_WINDOWS_SIGNING.md). Stable 1.0 public release remains in place.
+## Free downloads and supported platforms
 
-## Build from source
+| Platform | How to use |
+|---|---|
+| Windows PC | [Stable installer and web download](https://github.com/shreejitechventures/evolyra-life/releases/latest). The existing installer is explicitly unsigned. |
+| Android phone / tablet | [Open the public web app](https://evolyra-life-app.annualbard1024.chatgpt.site) and use the browser's install / Add to Home screen option where supported. Native store distribution is pending. |
+| iPad / iPhone | Use Safari and Add to Home Screen. |
+| Web | Open in a modern HTTPS browser; offline use is supported after the app loads and caches. |
 
-The current approved frontend is `diary-app/www`; the native Android and Windows hosts package these exact assets. For local browser testing, run `python -m http.server 8080 --directory diary-app/www` and open http://localhost:8080. Use HTTPS for public hosting. CI tests the interface at phone, tablet and desktop sizes and builds native packages.
+The next release candidate adds Google Drive and Microsoft OneDrive personal-cloud sync, a portable Windows ZIP, and Microsoft Store MSIX packaging. Provider registrations and live tests are required before connecting real accounts. Microsoft Store listing and SignPath Foundation signing are not approved or published yet. The existing 1.0 public app remains available while we test improvements.
 
-The earlier Flutter app in `app/` is separate and is retained for existing users; its backup format is incompatible with the current diary.
+## Help shape Evolyra Life
 
-## Project status and rights
+Your honest feedback is welcome. Tell us which planner section you use, what could work better, or what feature you would like next. Please do not share passwords, diary entries, photos, health records, or backup files in public GitHub issues.
 
-Free to use. Copyright © 2026 Shreeji Tech Ventures. No additional source redistribution license is granted by this README; bundled third-party materials carry their own licenses.
+- [Suggest a feature](https://github.com/shreejitechventures/evolyra-life/issues/new/choose)
+- [Report a bug or share a review](https://github.com/shreejitechventures/evolyra-life/issues/new/choose)
+- Star this repository if you enjoy using the planner.
+
+## Build and privacy
+
+The current shared frontend is `diary-app/www`; Windows and Android package the same assets. For local use: `python -m http.server 8080 --directory diary-app/www`. Run the production CI for the browser workflow, cloud-provider mock tests, and native package builds. The earlier Flutter edition in `app/` is separate and retained for existing users.
+
+[Production distribution](docs/PRODUCTION_RELEASE.md) · [Cloud and Windows activation](docs/CLOUD_AND_WINDOWS_SIGNING.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Release notes](diary-app/RELEASE.md)
+
+## Open-source license
+
+Copyright © 2026 Shreeji Tech Ventures. The original Evolyra Life source code is available under the [Apache License 2.0](LICENSE). Third-party materials preserve their own licenses. The Evolyra Life and Shreeji Tech Ventures brand names and marks are not licensed for impersonation or endorsement. See [NOTICE](NOTICE).
+
+We are preparing an application for free, trusted Windows signing through the SignPath Foundation. We will identify the signing publisher and policy when approved; no current unsigned installer is represented as SignPath-signed.

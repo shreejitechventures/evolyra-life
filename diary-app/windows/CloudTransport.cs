@@ -14,6 +14,9 @@ internal static class CloudTransport
     {
         if(uri is null||!uri.IsAbsoluteUri||uri.Scheme!="https"||uri.Port!=443||uri.UserInfo!=""||uri.Fragment!="")return false;
         var host=uri.Host;var path=uri.AbsolutePath;
+        if(host=="oauth2.googleapis.com")return !auth&&method=="POST"&&path=="/token";
+        if(host=="openidconnect.googleapis.com")return auth&&method=="GET"&&path=="/v1/userinfo";
+        if(host=="www.googleapis.com")return auth&&(method=="GET"&&(path=="/drive/v3/files"||path.StartsWith("/drive/v3/files/",StringComparison.Ordinal))||(method=="POST"||method=="PUT")&&path=="/upload/drive/v3/files");
         if(host=="login.microsoftonline.com")return !auth&&method=="POST"&&(path=="/consumers/oauth2/v2.0/token"||path=="/consumers/oauth2/v2.0/devicecode");
         if(host=="graph.microsoft.com")return auth&&(method=="GET"&&(path=="/v1.0/me"||path.StartsWith("/v1.0/me/drive/",StringComparison.Ordinal))||
             method=="PUT"&&path.StartsWith("/v1.0/me/drive/items/",StringComparison.Ordinal)&&path.EndsWith(":/content",StringComparison.Ordinal));
@@ -36,7 +39,8 @@ internal static class CloudTransport
             {
                 string value=header.Value.GetString()??"";
                 if(header.Name=="Content-Type"&&req.Content!=null)req.Content.Headers.ContentType=System.Net.Http.Headers.MediaTypeHeaderValue.Parse(value);
-                else if(header.Name=="Authorization"||header.Name=="If-None-Match")req.Headers.Add(header.Name,value);
+                else if(header.Name=="Content-Range"&&req.Content!=null)req.Content.Headers.Add(header.Name,value);
+                else if(header.Name=="Authorization"||header.Name=="If-None-Match"||header.Name=="X-Upload-Content-Type"||header.Name=="X-Upload-Content-Length")req.Headers.Add(header.Name,value);
                 else throw new InvalidOperationException();
             }
             using var resp=await Client.SendAsync(req,HttpCompletionOption.ResponseHeadersRead);
@@ -44,7 +48,7 @@ internal static class CloudTransport
             await using var stream=await resp.Content.ReadAsStreamAsync();
             using var target=new MemoryStream();byte[] chunk=new byte[8192];int n;
             while((n=await stream.ReadAsync(chunk))>0){if(target.Length+n>Limit)throw new InvalidOperationException();target.Write(chunk,0,n);}
-            return new {type="cloudResponse",id,status=(int)resp.StatusCode,body=Encoding.UTF8.GetString(target.ToArray())};
+            return new {type="cloudResponse",id,status=(int)resp.StatusCode,body=Encoding.UTF8.GetString(target.ToArray()),location=resp.Headers.Location?.ToString()??""};
         }
         catch{return new {type="cloudResponse",id,error=true};}
     }

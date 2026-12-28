@@ -1,0 +1,28 @@
+name: Planner review or feedback
+description: Tell us how Evolyra Life works for you and what should improve.
+title: "[Feedback]: "
+body:
+  - type: markdown
+    attributes:
+      value: "Thank you for helping improve this free planner. This is a public issue. Do not attach private diary records, photos, financial/health details, passwords or backups."
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Windows, Android phone, Android tablet, iPad / iPhone, Web, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: experience
+    attributes:
+      label: Overall experience
+      options: [Excellent, Good, Okay, Needs improvement, Could not use]
+    validations:
+      required: true
+  - type: textarea
+    id: review
+    attributes:
+      label: What worked, and what would you improve?
+      placeholder: Tell us about the feature or workflow without sharing personal diary contents.
+    validations:
+      required: true

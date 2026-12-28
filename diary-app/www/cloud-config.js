@@ -1,3 +1,8 @@
-// Public OAuth application identifiers only. Keep secrets and tokens out of source.
-// Register a Microsoft Entra public client accepting personal Microsoft accounts.
-const EVOLYRA_CLOUD_CONFIG = Object.freeze({ microsoftClientId: '' });
+// Public OAuth client IDs only; never place a confidential web client secret here.
+// Register Microsoft and Google clients in the publisher's own provider consoles.
+const EVOLYRA_CLOUD_CONFIG = Object.freeze({
+  microsoftClientId: '',
+  googleWebClientId: '',
+  googleDesktopClientId: '',
+  googleAndroidClientId: ''
+});

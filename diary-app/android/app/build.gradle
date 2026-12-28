@@ -24,8 +24,8 @@ android {
         applicationId 'com.shreejitechventures.evolyralife.diary'
         minSdk 26
         targetSdk 36
-        versionCode 110
-        versionName '1.1.0'
+        versionCode 120
+        versionName '1.2.0'
     }
     sourceSets { main { assets.srcDirs = ['../../www'] } }
     compileOptions {
@@ -33,3 +33,5 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+dependencies { implementation "com.google.android.gms:play-services-auth:22.0.0" }

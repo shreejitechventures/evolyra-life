@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a useful new planner feature or improvement.
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: "This is public. Use fictional examples only; do not include private diaries, passwords or backups."
+  - type: textarea
+    id: need
+    attributes:
+      label: What problem should Evolyra Life solve?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested improvement
+    validations:
+      required: true

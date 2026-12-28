@@ -19,12 +19,16 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.*;
 import org.json.*;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.common.api.Scope;
 
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String ORIGIN = "https://" + HOST;
-    private static final int PICK = 10, SAVE = 11;
-    private static final Set<String> ASSETS = new HashSet<>(Arrays.asList("index.html","app.js","art.js","diary.js","ink.js","storage.js","welcome.js","cloud-config.js","cloud-core.js","cloud-provider.js","cloud.js","welcome.css","style.css","diary.css","logo.png","icon-192.png","icon-512.png","OpenSans-Regular.ttf","OpenSans-Semibold.ttf","OpenSans-Bold.ttf","manifest.webmanifest","sw.js"));
+    private static final int PICK = 10, SAVE = 11, GOOGLE_AUTH = 12;
+    private static final Set<String> ASSETS = new HashSet<>(Arrays.asList("index.html","app.js","art.js","diary.js","ink.js","storage.js","welcome.js","cloud-config.js","cloud-core.js","cloud-provider.js","cloud-google.js","cloud.js","welcome.css","style.css","diary.css","logo.png","icon-192.png","icon-512.png","OpenSans-Regular.ttf","OpenSans-Semibold.ttf","OpenSans-Bold.ttf","manifest.webmanifest","sw.js"));
     private final ExecutorService cloudExecutor=Executors.newFixedThreadPool(2);
     private WebView web;
     private static boolean downloadHost(String host) {
@@ -34,6 +38,10 @@ public class MainActivity extends Activity {
     private static boolean validCloudUrl(URI u,String method,boolean authorization) {
         if(!"https".equalsIgnoreCase(u.getScheme())||u.getHost()==null||u.getUserInfo()!=null||u.getFragment()!=null||(u.getPort()!=-1&&u.getPort()!=443))return false;
         String host=u.getHost().toLowerCase(Locale.ROOT),path=u.getPath();
+        if(host.equals("openidconnect.googleapis.com"))return authorization&&method.equals("GET")&&path.equals("/v1/userinfo");
+        if(host.equals("www.googleapis.com"))return authorization&&(
+            method.equals("GET")&&(path.equals("/drive/v3/files")||path.startsWith("/drive/v3/files/"))||
+            (method.equals("POST")||method.equals("PUT"))&&path.equals("/upload/drive/v3/files"));
         if(host.equals("login.microsoftonline.com"))return !authorization&&method.equals("POST")&&
           (path.equals("/consumers/oauth2/v2.0/token")||path.equals("/consumers/oauth2/v2.0/devicecode"));
         if(host.equals("graph.microsoft.com"))return authorization&&
@@ -59,7 +67,7 @@ public class MainActivity extends Activity {
             Iterator<String> keys=headers.keys();
             while(keys.hasNext()){
                 String key=keys.next();
-                if(!Arrays.asList("Authorization","Content-Type","If-None-Match").contains(key))throw new IOException("Header blocked");
+                if(!Arrays.asList("Authorization","Content-Type","If-None-Match","X-Upload-Content-Type","X-Upload-Content-Length","Content-Range").contains(key))throw new IOException("Header blocked");
                 conn.setRequestProperty(key,headers.getString(key));
             }
             if(!method.equals("GET")){
@@ -73,9 +81,42 @@ public class MainActivity extends Activity {
                 byte[] chunk=new byte[8192];int n;
                 while((n=in.read(chunk))!=-1){if(buffer.size()+n>17000000)throw new IOException("Response too large");buffer.write(chunk,0,n);}
             }
-            result.put("status",status);result.put("body",buffer.toString("UTF-8"));
+            result.put("status",status);result.put("body",buffer.toString("UTF-8"));result.put("location",Objects.toString(conn.getHeaderField("Location"),""));
         }catch(Exception error){try{result.put("error",true);}catch(JSONException ignored){}}
         finally{if(conn!=null)conn.disconnect();cloudResult(result);}
+    }
+    private String googleAuthId;
+    private void finishGoogle(AuthorizationResult value){
+        String id=googleAuthId;googleAuthId=null;
+        if(id==null)return;
+        JSONObject response=new JSONObject();
+        try{
+            response.put("id",id);
+            if(value==null||value.getAccessToken()==null||value.getGrantedScopes()==null)response.put("error",true);
+            else{
+                JSONObject token=new JSONObject();
+                token.put("access_token",value.getAccessToken());token.put("scope",String.join(" ",value.getGrantedScopes()));token.put("expires_in",3600);
+                response.put("status",200);response.put("body",token.toString());
+            }
+        }catch(JSONException ignored){}
+        cloudResult(response);
+    }
+    private void startGoogle(String id,String client){
+        if(googleAuthId!=null){try{JSONObject r=new JSONObject();r.put("id",id);r.put("error",true);cloudResult(r);}catch(JSONException ignored){}return;}
+        googleAuthId=id;
+        if(!client.matches("[A-Za-z0-9_-]+\\.apps\\.googleusercontent\\.com")){finishGoogle(null);return;}
+        try{
+            AuthorizationRequest request=AuthorizationRequest.builder().setRequestedScopes(Arrays.asList(
+                new Scope("openid"),new Scope("https://www.googleapis.com/auth/userinfo.email"),
+                new Scope("https://www.googleapis.com/auth/drive.appdata"))).build();
+            Identity.getAuthorizationClient(this).authorize(request)
+                .addOnSuccessListener(result->{
+                    if(result.hasResolution()){
+                        try{startIntentSenderForResult(result.getPendingIntent().getIntentSender(),GOOGLE_AUTH,null,0,0,0);}
+                        catch(Exception e){finishGoogle(null);}
+                    }else finishGoogle(result);
+                }).addOnFailureListener(e->finishGoogle(null));
+        }catch(Exception e){finishGoogle(null);}
     }
     private ValueCallback<Uri[]> chooser;
     private File pending;
@@ -140,6 +181,11 @@ public class MainActivity extends Activity {
     private static WebResourceResponse blocked(){return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
     private void toast(String message){runOnUiThread(()->Toast.makeText(this,message,Toast.LENGTH_LONG).show());}
     private class NativeBridge {
+        @JavascriptInterface public void googleAuth(String json){
+            try{JSONObject r=new JSONObject(json);String id=r.getString("id"),client=r.getString("client");
+                if(id.matches("[0-9]{1,12}")&&client.length()<256)runOnUiThread(()->startGoogle(id,client));
+            }catch(Exception ignored){}
+        }
         @JavascriptInterface public void cloudRequest(String json){
             if(json!=null&&json.length()<=18000000)cloudExecutor.execute(()->cloudHttp(json));
         }
@@ -179,6 +225,11 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
+        if(code==GOOGLE_AUTH){
+            try{finishGoogle(result==RESULT_OK&&data!=null?Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data):null);}
+            catch(Exception e){finishGoogle(null);}
+            return;
+        }
         if(code==PICK&&chooser!=null){chooser.onReceiveValue(result==RESULT_OK?WebChromeClient.FileChooserParams.parseResult(result,data):null);chooser=null;}
         if(code==SAVE&&pending!=null){
             File file=pending;pending=null;

@@ -1,0 +1,73 @@
+name: Windows portable SignPath signing (approval required)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main' && vars.SIGNPATH_ENABLED == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build exact source and prepare unsigned portable archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          dotnet publish diary-app/windows -c Release -r win-x64 --self-contained true -o unsigned-app
+          if($LASTEXITCODE -ne 0){throw 'Build failed'}
+          Get-ChildItem diary-app/www -File | ForEach-Object{
+            if((Get-FileHash $_.FullName).Hash -ne (Get-FileHash ("unsigned-app/www/"+$_.Name)).Hash){throw "Shared asset mismatch: $_"}
+          }
+          Compress-Archive -Path unsigned-app/* -DestinationPath Evolyra-Life-Windows-portable-unsigned.zip
+      - name: Record exact unsigned artifact for trusted build
+        id: upload
+        uses: actions/upload-artifact@v6
+        with:
+          name: evolyra-portable-unsigned-for-signpath
+          path: Evolyra-Life-Windows-portable-unsigned.zip
+          if-no-files-found: error
+      - name: Request signing through approved Foundation policy
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-output
+      - name: Verify signed publisher, timestamp, and all unchanged assets
+        shell: pwsh
+        env:
+          EXPECTED_SUBJECT: ${{ vars.SIGNPATH_EXPECTED_SUBJECT }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if(!$env:EXPECTED_SUBJECT){throw 'Configure exact approved Foundation signer subject'}
+          $archives=@(Get-ChildItem signed-output -Recurse -Filter *.zip)
+          if($archives.Count -ne 1){throw 'Expected exactly one returned archive'}
+          Expand-Archive $archives[0].FullName -DestinationPath signed-verify
+          $original=@(Get-ChildItem unsigned-app -Recurse -File)
+          $signed=@(Get-ChildItem signed-verify -Recurse -File)
+          if($original.Count -ne $signed.Count){throw 'Unexpected signed archive content'}
+          foreach($f in $original){
+            $rel=[IO.Path]::GetRelativePath((Resolve-Path unsigned-app).Path,$f.FullName)
+            $replacement=Join-Path signed-verify $rel
+            if(!(Test-Path $replacement)){throw "Missing: $rel"}
+            if($rel -in @('EvolyraLifeDiary.exe','EvolyraLifeDiary.dll')){
+              $s=Get-AuthenticodeSignature $replacement
+              if($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -ne $env:EXPECTED_SUBJECT -or !$s.TimeStamperCertificate){throw "Untrusted signer or absent timestamp: $rel"}
+            }elseif((Get-FileHash $f.FullName).Hash -ne (Get-FileHash $replacement).Hash){throw "Unapproved file modified: $rel"}
+          }
+          Copy-Item $archives[0].FullName Evolyra-Life-Windows-portable-signed.zip
+          (Get-FileHash Evolyra-Life-Windows-portable-signed.zip -Algorithm SHA256).Hash + '  Evolyra-Life-Windows-portable-signed.zip' | Set-Content SHA256SUMS.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: evolyra-signpath-verified-signed-portable
+          path: |
+            Evolyra-Life-Windows-portable-signed.zip
+            SHA256SUMS.txt
+          if-no-files-found: error

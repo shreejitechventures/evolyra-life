@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /legacy/
+Disallow: /oauth-callback.html
+Disallow: /google-auth.html
+Sitemap: https://evolyra-life-app.annualbard1024.chatgpt.site/sitemap.xml

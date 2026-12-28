@@ -22,7 +22,7 @@ All 15 sections and 8 diary covers are available in the stable public edition. U
 | Platform | How to use |
 |---|---|
 | Windows PC | [Stable installer and web download](https://github.com/shreejitechventures/evolyra-life/releases/latest). The existing installer is explicitly unsigned. |
-| Android phone / tablet | [Download the temporary native Android preview APK](https://github.com/shreejitechventures/evolyra-life/releases/tag/v1.2.0-android-preview.1) (evaluation only), or [open the web app](https://evolyra-life-app.annualbard1024.chatgpt.site). Play Store distribution is pending. |
+| Android phone / tablet | [Download the temporary native Android preview APK](https://github.com/shreejitechventures/evolyra-life/releases/download/v1.2.0-android-preview.1/Evolyra-Life-1.2.0-Android-preview.apk) (evaluation only), or [open the web app](https://evolyra-life-app.annualbard1024.chatgpt.site). Play Store distribution is pending. |
 | iPad / iPhone | [Install the web app from Safari](https://evolyra-life-app.annualbard1024.chatgpt.site) using Share → Add to Home Screen. An installable iOS IPA for unrestricted public download is not available. |
 | Web | Open in a modern HTTPS browser; offline use is supported after the app loads and caches. |
 

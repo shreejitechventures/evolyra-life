@@ -175,6 +175,34 @@ def run():
                 p.locator('#backupForm button').click();p.locator('#modal').wait_for(state='hidden')
                 guest(p)
                 assert any(x['title']=='Account-only private task' for x in snapshot(p)['tasks'])
+            # A stale browser tab cannot overwrite newer diary data.
+            context.set_offline(False)
+            context.close()
+            context=browser.new_context(viewport={'width':390,'height':844})
+            p=context.new_page();q=context.new_page()
+            p.goto(url);q.goto(url)
+            p.locator('.welcomeCovers').wait_for();q.locator('.welcomeCovers').wait_for()
+            p.evaluate("diaryStorage.write({...welcomeGuest,name:'Newer diary'})")
+            conflict=q.evaluate("diaryStorage.write({...welcomeGuest,name:'Stale diary'}).then(()=>false,e=>e.message.includes('another window'))")
+            assert conflict
+            assert p.evaluate("diaryStorage.read().then(s=>s.name)")=='Newer diary'
+            click(p,'productionInfo')
+            assert p.get_by_text('Evolyra Life 1.0.0 · Free planner',exact=True).count()==1
+            click(p,'close')
+            account(p,'delete@example.test','delete-private-vault-123',create=True)
+            click(p,'deleteLocalAccount')
+            p.locator('#deleteDiaryForm [name=confirmation]').fill('DELETE')
+            p.locator('#deleteDiaryForm button').click()
+            p.locator('[data-a="welcomeGuest"]').wait_for()
+            click(p,'welcomeSignIn')
+            p.locator('#accountForm [name=email]').fill('delete@example.test')
+            p.locator('#accountForm [name=password]').fill('delete-private-vault-123')
+            p.locator('#accountForm button').click()
+            p.get_by_text('Unable to unlock. Check the email and password on this device.',exact=True).wait_for()
+            click(p,'close')
+            assert p.evaluate("diaryStorage.guestRead().then(s=>s.name)")=='Newer diary'
+            q.goto(url.replace('index.html','privacy.html'))
+            assert q.get_by_role('heading',name='Privacy policy',exact=True).count()==1
             assert not errors,errors
             context.close();browser.close()
         print('PASS: 45 diary section checks, 3 welcome layouts, cover selection, local encrypted account isolation, wrong-password rejection, opening-screen backup/restore, offline restart.')

@@ -4,6 +4,8 @@ const diaryStorage = (() => {
   const dbName = 'evolyra-life-diary-v3', storeName = 'planner';
   const encoder = new TextEncoder(), decoder = new TextDecoder();
   let promise, chain = Promise.resolve(), account = null, session = 0;
+  const revisions = new Map();
+  const revisionKey = key => 'rev:' + key;
   const normalize = email => String(email).trim().toLowerCase();
   const accountKey = email => 'account:' + email;
   const aad = email => encoder.encode('Evolyra-Life-local-vault-v1|' + email);
@@ -16,22 +18,36 @@ const diaryStorage = (() => {
       request.onblocked = () => reject(Error('Storage is blocked by another tab.'));
     });
   }
-  async function get(key) {
+  async function get(key, observe = false) {
     const d = await db();
     return new Promise((resolve, reject) => {
-      const r = d.transaction(storeName).objectStore(storeName).get(key);
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
+      const t=d.transaction(storeName), store=t.objectStore(storeName);
+      const value=store.get(key), rev=store.get(revisionKey(key));
+      t.oncomplete=()=>{if(observe)revisions.set(key,rev.result??null);resolve(value.result)};
+      t.onerror=()=>reject(t.error);
+      t.onabort=()=>reject(t.error||Error('Read aborted'));
     });
   }
-  async function put(key, value, create = false) {
-    const d = await db();
+  // Atomic optimistic concurrency: a stale tab cannot replace a newer snapshot,
+  // including when an account was removed and re-created in another tab.
+  async function put(key, value, create = false, remove = false) {
+    const d = await db(), nextRevision=crypto.getRandomValues(new Uint32Array(4)).join('-');
     return new Promise((resolve, reject) => {
       const t = d.transaction(storeName, 'readwrite'), store = t.objectStore(storeName);
-      if (create) store.add(value, key); else store.put(value, key);
-      t.oncomplete = resolve;
-      t.onerror = () => reject(t.error);
-      t.onabort = () => reject(t.error || Error('Save aborted'));
+      let conflict=false;
+      const rev=store.get(revisionKey(key));
+      rev.onsuccess=()=>{
+        if(!create&&(!revisions.has(key)||revisions.get(key)!==(rev.result??null))){
+          conflict=true;t.abort();return;
+        }
+        if(remove)store.delete(key);
+        else if(create)store.add(value,key);
+        else store.put(value,key);
+        store.put(nextRevision,revisionKey(key));
+      };
+      t.oncomplete=()=>{revisions.set(key,nextRevision);resolve()};
+      t.onerror=()=>reject(t.error);
+      t.onabort=()=>reject(conflict?Error('Diary changed in another window. Export unsaved changes before reopening.'):t.error||Error('Save aborted'));
     });
   }
   async function derive(password, salt) {
@@ -45,7 +61,7 @@ const diaryStorage = (() => {
     return {version:1,salt:a.salt,iv,data};
   }
   async function unlockRecord(email, password) {
-    const e=normalize(email), record=await get(accountKey(e));
+    const e=normalize(email), record=await get(accountKey(e),true);
     if(!record||record.version!==1||!(record.salt instanceof Uint8Array)||record.salt.length!==16||!(record.iv instanceof Uint8Array)||record.iv.length!==12||!(record.data instanceof ArrayBuffer))throw Error('Unable to unlock. Check the email and password on this device.');
     const key=await derive(password,record.salt);
     let snapshot;
@@ -91,8 +107,13 @@ const diaryStorage = (() => {
     return opened.snapshot;
   }
   async function lock() { await chain; account=null;session++; }
-  function guestRead(){return get('snapshot')}
-  return { read,write,guestRead,createAccount,signIn,lock,activeEmail:()=>account?.email||'',session:()=>session,pending:()=>chain };
+  function guestRead(){return get('snapshot',true)}
+  async function deleteAccount(){
+    const current=account;if(!current)throw Error('Unlock your diary first.');
+    await chain;await put(accountKey(current.email),undefined,false,true);
+    account=null;session++;
+  }
+  return { read,write,guestRead,createAccount,signIn,lock,deleteAccount,activeEmail:()=>account?.email||'',session:()=>session,pending:()=>chain };
 })();
 
 // Only explicit user actions export data. Native wrappers invoke the operating
@@ -122,7 +143,7 @@ function exportFile(blob, name) {
 function saveStatus(ok) {
   const el = document.querySelector('#saveInfo');
   if (!el) return;
-  el.textContent = ok ? 'Private planner · Saved on this device' : 'Storage unavailable or full. Export a backup to keep changes.';
+  el.textContent = ok ? 'Private planner · Saved on this device' : 'Could not save: storage may be full or another window changed the diary. Export a backup before reopening.';
   el.classList.toggle('negative', !ok);
 }
 function printPlanner() {

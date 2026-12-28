@@ -1,4 +1,4 @@
-name: Evolyra Diary exact-interface CI
+name: Evolyra Life production CI
 on:
   push:
     branches: [main, "dev/diary-*"]
@@ -32,11 +32,11 @@ jobs:
           path: diary-qa/
           if-no-files-found: ignore
       - name: Package the exact shared web app
-        run: cd diary-app/www && zip -qr ../../Evolyra-Life-0.4.0-Web.zip .
+        run: cd diary-app/www && zip -qr ../../Evolyra-Life-1.0.0-Web.zip .
       - uses: actions/upload-artifact@v6
         with:
           name: diary-web
-          path: Evolyra-Life-0.4.0-Web.zip
+          path: Evolyra-Life-1.0.0-Web.zip
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -48,30 +48,57 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
-      - name: Build the offline Android shell
+          gradle-version: '8.11.1'
+      - name: Build production APK and Android App Bundle
         working-directory: diary-app/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          EVOLYRA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          EVOLYRA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          EVOLYRA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
-          gradle --no-daemon :app:assembleDebug
-      - name: Check APK embeds byte-identical diary source
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            test -n "$EVOLYRA_KEYSTORE_PASSWORD" && test -n "$EVOLYRA_KEY_ALIAS" && test -n "$EVOLYRA_KEY_PASSWORD"
+            umask 077
+            export EVOLYRA_KEYSTORE_PATH="$RUNNER_TEMP/evolyra-upload.jks"
+            trap 'rm -f "$EVOLYRA_KEYSTORE_PATH"' EXIT
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$EVOLYRA_KEYSTORE_PATH"
+          elif [[ -n "$EVOLYRA_KEYSTORE_PASSWORD$EVOLYRA_KEY_ALIAS$EVOLYRA_KEY_PASSWORD" ]]; then
+            echo 'Incomplete Android signing configuration'; exit 1
+          fi
+          gradle --no-daemon :app:assembleRelease :app:bundleRelease
+      - name: Check release APK matches approved shared assets and verify signing if configured
         run: |
-          python3 - <<'PY'
+          set -euo pipefail
+          python3 - <<'PY2'
           from pathlib import Path
           from zipfile import ZipFile
-          src = Path('diary-app/www')
-          apk = Path('diary-app/android/app/build/outputs/apk/debug/app-debug.apk')
+          src=Path('diary-app/www')
+          apk=next(Path('diary-app/android/app/build/outputs/apk/release').glob('*.apk'))
           with ZipFile(apk) as z:
               for p in src.iterdir():
                   if p.is_file():
-                      assert z.read('assets/'+p.name)==p.read_bytes(), p
-          print('All shared diary assets match the APK')
-          PY
-          cp diary-app/android/app/build/outputs/apk/debug/app-debug.apk Evolyra-Life-0.4.0-Android-debug.apk
+                      assert z.read('assets/'+p.name)==p.read_bytes(),p
+          print('All shared diary assets match the release APK')
+          PY2
+          out=diary-app/android/app/build/outputs
+          mkdir -p android-output
+          if [[ -f "$out/apk/release/app-release.apk" ]]; then
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$out/apk/release/app-release.apk"
+            jarsigner -verify "$out/bundle/release/app-release.aab"
+            cp "$out/apk/release/app-release.apk" android-output/Evolyra-Life-1.0.0-Android.apk
+            cp "$out/bundle/release/app-release.aab" android-output/Evolyra-Life-1.0.0-Android.aab
+          else
+            cp "$out/apk/release/app-release-unsigned.apk" android-output/Evolyra-Life-1.0.0-Android-unsigned.apk
+            cp "$out/bundle/release/app-release.aab" android-output/Evolyra-Life-1.0.0-Android-unsigned.aab
+            echo '::notice::Android release built unsigned; set owner-managed signing secrets before distributing.'
+          fi
       - uses: actions/upload-artifact@v6
         with:
           name: diary-android
-          path: Evolyra-Life-0.4.0-Android-debug.apk
+          path: android-output/*
   windows:
     runs-on: windows-latest
     timeout-minutes: 25
@@ -95,7 +122,7 @@ jobs:
           if (!(Test-Path $compiler)) { choco install innosetup --yes --no-progress; if ($LASTEXITCODE -ne 0) { throw 'Inno Setup unavailable' } }
           & $compiler evolyra-diary.iss
           if($LASTEXITCODE -ne 0){ throw 'Installer failed' }
-          $setup = (Resolve-Path dist/Evolyra-Life-0.4.0-Windows-x64.exe).Path
+          $setup = (Resolve-Path dist/Evolyra-Life-1.0.0-Windows-x64-unsigned.exe).Path
           $dest = Join-Path $env:RUNNER_TEMP ("EvolyraDiarySmoke-"+[guid]::NewGuid())
           $install = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=""$dest""" -Wait -PassThru
           if($install.ExitCode -ne 0){throw 'Install failed'}
@@ -105,10 +132,10 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: diary-windows
-          path: diary-app/windows/dist/Evolyra-Life-0.4.0-Windows-x64.exe
+          path: diary-app/windows/dist/Evolyra-Life-1.0.0-Windows-x64-unsigned.exe
   release:
     needs: [web-parity, android, windows]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -118,12 +145,25 @@ jobs:
         with:
           pattern: diary-*
           path: inputs
-      - name: Publish verified shared diary prerelease
+      - name: Publish verified production release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           mkdir release-assets
-          cp inputs/diary-android/*.apk inputs/diary-windows/*.exe inputs/diary-web/*.zip release-assets/
-          (cd release-assets && sha256sum *.apk *.exe *.zip > SHA256SUMS.txt)
-          if gh release view v0.4.0-rc.1 >/dev/null 2>&1; then echo 'Release already exists; not overwriting'; exit 0; fi
-          gh release create v0.4.0-rc.1 release-assets/* --target "$GITHUB_SHA" --title "Evolyra Life 0.4.0 — Diary selection and private accounts" --prerelease --notes-file diary-app/RELEASE.md
+          cp inputs/diary-windows/*.exe inputs/diary-web/*.zip release-assets/
+          if [[ -f inputs/diary-android/Evolyra-Life-1.0.0-Android.apk ]]; then
+            cp inputs/diary-android/Evolyra-Life-1.0.0-Android.{apk,aab} release-assets/
+          fi
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            echo 'Stable release exists; no release assets will be overwritten.'
+            exit 0
+          fi
+          cp diary-app/RELEASE.md release-notes.md
+          if [[ -f release-assets/Evolyra-Life-1.0.0-Android.apk ]]; then
+            printf '\nAndroid signed artifacts included. Store publication is a separate step.\n' >> release-notes.md
+          else
+            printf '\nAndroid ZIP artifacts in CI are unsigned; no production APK is included. Use the web edition until owner-managed signing is configured.\n' >> release-notes.md
+          fi
+          gh release create v1.0.0 release-assets/* --target "$GITHUB_SHA" --title "Evolyra Life 1.0.0 — Public release" --latest --notes-file release-notes.md

@@ -1,13 +1,31 @@
 plugins { id 'com.android.application' }
+def signingEnv = ['EVOLYRA_KEYSTORE_PATH','EVOLYRA_KEYSTORE_PASSWORD','EVOLYRA_KEY_ALIAS','EVOLYRA_KEY_PASSWORD']
+def releaseSigning = signingEnv.every { System.getenv(it) }
 android {
+    if (releaseSigning) {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv('EVOLYRA_KEYSTORE_PATH'))
+                storePassword System.getenv('EVOLYRA_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('EVOLYRA_KEY_ALIAS')
+                keyPassword System.getenv('EVOLYRA_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            debuggable false
+            if (releaseSigning) signingConfig signingConfigs.release
+        }
+    }
     namespace 'com.shreejitechventures.evolyralife.diary'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'com.shreejitechventures.evolyralife.diary'
         minSdk 26
-        targetSdk 35
-        versionCode 4
-        versionName '0.4.0'
+        targetSdk 36
+        versionCode 100
+        versionName '1.0.0'
     }
     sourceSets { main { assets.srcDirs = ['../../www'] } }
     compileOptions {

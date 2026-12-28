@@ -2,9 +2,13 @@
 
 ![Evolyra Life product logo](assets/brand/product-logo.png)
 
-**Plan. Progress. Evolve.** A free, privacy-first digital diary, habit tracker, goal planner and personal finance organizer for Android phones, tablets, iPad browsers, Windows PC and web. Built and maintained by **Shreeji Tech Ventures**, developing AI, blockchain and cross-platform applications.
+**Plan. Progress. Evolve.** A free, privacy-first digital diary, habit tracker, goal planner and personal finance organizer for Android phones, tablets, iPad browsers, Windows PC and web. Built and maintained by **[Shreeji Tech Ventures](https://shreejitechventures.com/)**, developing AI, blockchain and cross-platform applications.
 
-[**Start your free 2027 planner**](https://evolyra-life-app.annualbard1024.chatgpt.site) · [Download for Windows](https://github.com/shreejitechventures/evolyra-life/releases/latest) · [Share feedback](https://github.com/shreejitechventures/evolyra-life/issues/new/choose) · [About & feedback](https://evolyra-life-app.annualbard1024.chatgpt.site/about.html) · [Privacy policy](https://evolyra-life-app.annualbard1024.chatgpt.site/privacy.html)
+[**Start your free 2027 planner**](https://evolyra-life.pages.dev) · [**App downloads and installation**](https://evolyra-life.pages.dev/about) · [Download for Windows](https://github.com/shreejitechventures/evolyra-life/releases/latest) · [Share feedback](https://github.com/shreejitechventures/evolyra-life/issues/new/choose) · [About & feedback](https://evolyra-life.pages.dev/about.html) · [Privacy policy](https://evolyra-life.pages.dev/privacy.html)
+
+**Company website:** [shreejitechventures.com](https://shreejitechventures.com/) · [Cloudflare-hosted company and product page](https://shreejitechventures.pages.dev/#products)
+
+> **Moving from the original web app?** Your diary records are local to each website address. Open the [original planner](https://evolyra-life-app.annualbard1024.chatgpt.site/), export an encrypted backup, then restore it at the [new public planner](https://evolyra-life.pages.dev/). Keep the backup and the original site until you have checked your restored data.
 
 ## Make 2027 your year
 
@@ -22,8 +26,8 @@ All 15 sections and 8 diary covers are available in the stable public edition. U
 | Platform | How to use |
 |---|---|
 | Windows PC | [Stable installer and web download](https://github.com/shreejitechventures/evolyra-life/releases/latest). The existing installer is explicitly unsigned. |
-| Android phone / tablet | [Download the temporary native Android preview APK](https://github.com/shreejitechventures/evolyra-life/releases/download/v1.2.0-android-preview.1/Evolyra-Life-1.2.0-Android-preview.apk) (evaluation only), or [open the web app](https://evolyra-life-app.annualbard1024.chatgpt.site). Play Store distribution is pending. |
-| iPad / iPhone | [Install the web app from Safari](https://evolyra-life-app.annualbard1024.chatgpt.site) using Share → Add to Home Screen. An installable iOS IPA for unrestricted public download is not available. |
+| Android phone / tablet | [Download the temporary native Android preview APK](https://github.com/shreejitechventures/evolyra-life/releases/download/v1.2.0-android-preview.1/Evolyra-Life-1.2.0-Android-preview.apk) (evaluation only), or [open the web app](https://evolyra-life.pages.dev). Play Store distribution is pending. |
+| iPad / iPhone | [Install the web app from Safari](https://evolyra-life.pages.dev) using Share → Add to Home Screen. An installable iOS IPA for unrestricted public download is not available. |
 | Web | Open in a modern HTTPS browser; offline use is supported after the app loads and caches. |
 
 The [1.2.0 release candidate](https://github.com/shreejitechventures/evolyra-life/releases/tag/v1.2.0-rc.1) adds Google Drive and Microsoft OneDrive personal-cloud sync, a portable Windows ZIP, and Microsoft Store MSIX packaging. Provider registrations and live tests are required before connecting real accounts. Microsoft Store listing and SignPath Foundation signing are not approved or published yet. The existing 1.0 public app remains available while we test improvements.
@@ -44,6 +48,10 @@ Your honest feedback is welcome. Tell us which planner section you use, what cou
 The current shared frontend is `diary-app/www`; Windows and Android package the same assets. For local use: `python -m http.server 8080 --directory diary-app/www`. Run the production CI for the browser workflow, cloud-provider mock tests, and native package builds. The earlier Flutter edition in `app/` is separate and retained for existing users.
 
 [Production distribution](docs/PRODUCTION_RELEASE.md) · [Cloud and Windows activation](docs/CLOUD_AND_WINDOWS_SIGNING.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Release notes](diary-app/RELEASE.md)
+
+## Public website hosting
+
+The stable planner is deployed on Cloudflare Pages from the [`web-public` branch](https://github.com/shreejitechventures/evolyra-life/tree/web-public). The company product page is deployed independently from the [`company-web` branch](https://github.com/shreejitechventures/evolyra-life/tree/company-web). Both are static sites; no company diary-data backend is required. See the [hosting and migration guide](https://github.com/shreejitechventures/evolyra-life/blob/web-public/docs/FREE_WEB_HOSTING.md). The custom product subdomain is being configured; use the verified Pages link above until DNS and HTTPS are active.
 
 ## Open-source license
 

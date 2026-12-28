@@ -4,7 +4,7 @@
 
 **Plan. Progress. Evolve.** A free, privacy-first digital diary, habit tracker, goal planner and personal finance organizer for Android phones, tablets, iPad browsers, Windows PC and web. Built and maintained by **Shreeji Tech Ventures**.
 
-[**Start your free 2027 planner**](https://evolyra-life-app.annualbard1024.chatgpt.site) · [Download for Windows](https://github.com/shreejitechventures/evolyra-life/releases/latest) · [Share feedback](https://github.com/shreejitechventures/evolyra-life/issues/new/choose) · [Privacy policy](https://evolyra-life-app.annualbard1024.chatgpt.site/privacy.html)
+[**Start your free 2027 planner**](https://evolyra-life-app.annualbard1024.chatgpt.site) · [Download for Windows](https://github.com/shreejitechventures/evolyra-life/releases/latest) · [Share feedback](https://github.com/shreejitechventures/evolyra-life/issues/new/choose) · [About & feedback](https://evolyra-life-app.annualbard1024.chatgpt.site/about.html) · [Privacy policy](https://evolyra-life-app.annualbard1024.chatgpt.site/privacy.html)
 
 ## Make 2027 your year
 
@@ -26,14 +26,15 @@ All 15 sections and 8 diary covers are available in the stable public edition. U
 | iPad / iPhone | Use Safari and Add to Home Screen. |
 | Web | Open in a modern HTTPS browser; offline use is supported after the app loads and caches. |
 
-The next release candidate adds Google Drive and Microsoft OneDrive personal-cloud sync, a portable Windows ZIP, and Microsoft Store MSIX packaging. Provider registrations and live tests are required before connecting real accounts. Microsoft Store listing and SignPath Foundation signing are not approved or published yet. The existing 1.0 public app remains available while we test improvements.
+The [1.2.0 release candidate](https://github.com/shreejitechventures/evolyra-life/releases/tag/v1.2.0-rc.1) adds Google Drive and Microsoft OneDrive personal-cloud sync, a portable Windows ZIP, and Microsoft Store MSIX packaging. Provider registrations and live tests are required before connecting real accounts. Microsoft Store listing and SignPath Foundation signing are not approved or published yet. The existing 1.0 public app remains available while we test improvements.
 
 ## Help shape Evolyra Life
 
 Your honest feedback is welcome. Tell us which planner section you use, what could work better, or what feature you would like next. Please do not share passwords, diary entries, photos, health records, or backup files in public GitHub issues.
 
-- [Suggest a feature](https://github.com/shreejitechventures/evolyra-life/issues/new/choose)
-- [Report a bug or share a review](https://github.com/shreejitechventures/evolyra-life/issues/new/choose)
+- [Share an honest review](https://github.com/shreejitechventures/evolyra-life/issues/new?template=feedback.yml)
+- [Suggest a feature](https://github.com/shreejitechventures/evolyra-life/issues/new?template=feature.yml)
+- [Report a bug](https://github.com/shreejitechventures/evolyra-life/issues/new?template=bug.yml)
 - Star this repository if you enjoy using the planner.
 
 ## Build and privacy

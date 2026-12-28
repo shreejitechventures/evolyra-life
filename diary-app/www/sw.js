@@ -1,5 +1,5 @@
-const cacheName = 'evolyra-diary-120';
-const files = ['index.html','privacy.html','cloud-config.js?v=120','cloud-core.js?v=120','cloud-provider.js?v=120','cloud-google.js?v=120','cloud.js?v=120','app.js?v=120','diary.js?v=120','ink.js?v=120','art.js?v=120','storage.js?v=120','welcome.js?v=120','welcome.css?v=120','style.css?v=120','diary.css?v=120','logo.png','icon-192.png','icon-512.png','OpenSans-Regular.ttf','OpenSans-Semibold.ttf','OpenSans-Bold.ttf','manifest.webmanifest'];
+const cacheName = 'evolyra-diary-120-seo1';
+const files = ['index.html','privacy.html','about.html','cloud-config.js?v=120','cloud-core.js?v=120','cloud-provider.js?v=120','cloud-google.js?v=120','cloud.js?v=120','app.js?v=120','diary.js?v=120','ink.js?v=120','art.js?v=120','storage.js?v=120','welcome.js?v=120','welcome.css?v=120','style.css?v=120','diary.css?v=120','logo.png','icon-192.png','icon-512.png','OpenSans-Regular.ttf','OpenSans-Semibold.ttf','OpenSans-Bold.ttf','manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(cacheName).then(c => c.addAll(files)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(names=>Promise.all(names.filter(n=>n.startsWith('evolyra-diary-')&&n!==cacheName).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch', e => {
